@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { useAppStore } from '@/store/useAppStore'
 import { Topbar } from './Topbar'
 import { Sidebar } from './Sidebar'
+import { ToastContainer } from '@/components/ui/Toast'
 
 export function AppShell() {
   const { user } = useAuth()
@@ -28,6 +29,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <ToastContainer />
     </div>
   )
 }

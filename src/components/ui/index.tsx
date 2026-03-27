@@ -30,7 +30,7 @@ export function StatCard({ icon, label, value, change, up, className }: StatCard
 
 // ─── Card ────────────────────────────────────────────────────────────────────
 interface CardProps {
-  title?: string
+  title?: React.ReactNode
   action?: React.ReactNode
   children: React.ReactNode
   className?: string

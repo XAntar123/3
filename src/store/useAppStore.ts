@@ -58,6 +58,34 @@ interface NotifSlice {
   markRead: (id: string) => void
 }
 
+// ─── Toast Slice ──────────────────────────────────────────────────────────────
+export interface Toast {
+  id: string
+  type: 'success' | 'error' | 'warning' | 'info'
+  title?: string
+  message: string
+}
+
+interface ToastSlice {
+  toasts: Toast[]
+  addToast: (type: Toast['type'], message: string, title?: string) => void
+  removeToast: (id: string) => void
+}
+
+// ─── Sales / Analytics Slice ──────────────────────────────────────────────────
+interface SalesSlice {
+  todaySales: number
+  dailyGoal: number
+  heldTransactions: { id: string; items: CartItem[]; customer: Customer | null; note: string }[]
+
+  addSale: (amount: number) => void
+  resetDailySales: () => void
+  setDailyGoal: (goal: number) => void
+  holdTransaction: (note: string) => void
+  recallTransaction: (id: string) => void
+  removeHeld: (id: string) => void
+}
+
 // ─── UI Slice ─────────────────────────────────────────────────────────────────
 interface UISlice {
   theme: 'dark' | 'light'
@@ -73,7 +101,7 @@ interface UISlice {
 }
 
 // ─── Combined Store ───────────────────────────────────────────────────────────
-type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & UISlice
+type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & UISlice
 
 const TAX_RATE = 0.15
 
@@ -205,6 +233,49 @@ export const useAppStore = create<AppStore>()(
       toggleSidebar: () => set({ sidebarOpen: !get().sidebarOpen }),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
       setOnline: (online) => set({ online }),
+
+      // ── Toasts ────────────────────────────────────────────────────────────
+      toasts: [],
+      addToast: (type, message, title) => {
+        const toast: Toast = { id: `t${Date.now()}`, type, message, title }
+        set({ toasts: [...get().toasts, toast] })
+      },
+      removeToast: (id) => set({ toasts: get().toasts.filter(t => t.id !== id) }),
+
+      // ── Sales ─────────────────────────────────────────────────────────────
+      todaySales: 8420,
+      dailyGoal: 15000,
+      heldTransactions: [],
+
+      addSale: (amount) => set({ todaySales: get().todaySales + amount }),
+      resetDailySales: () => set({ todaySales: 0 }),
+      setDailyGoal: (goal) => set({ dailyGoal: goal }),
+
+      holdTransaction: (note) => {
+        const { cartItems, selectedCustomer, clearCart } = get()
+        if (!cartItems.length) return
+        const held = {
+          id: `held-${Date.now()}`,
+          items: [...cartItems],
+          customer: selectedCustomer,
+          note,
+        }
+        set({ heldTransactions: [...get().heldTransactions, held] })
+        clearCart()
+      },
+
+      recallTransaction: (id) => {
+        const held = get().heldTransactions.find(h => h.id === id)
+        if (!held) return
+        set({
+          cartItems: held.items,
+          selectedCustomer: held.customer,
+          heldTransactions: get().heldTransactions.filter(h => h.id !== id),
+        })
+      },
+
+      removeHeld: (id) =>
+        set({ heldTransactions: get().heldTransactions.filter(h => h.id !== id) }),
     }),
     {
       name: 'nexaerp-store',

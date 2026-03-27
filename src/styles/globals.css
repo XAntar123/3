@@ -238,6 +238,15 @@ img { max-width: 100%; display: block; }
 .slide-in { animation: slideIn 0.3s ease; }
 .pulse    { animation: pulse 2s infinite; }
 
+@keyframes slideInToast {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 /* ─── Focus ring ──────────────────────────────────── */
 :focus-visible {
   outline: 2px solid var(--accent);
