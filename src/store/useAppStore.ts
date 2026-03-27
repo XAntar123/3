@@ -2,10 +2,11 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type {
   CartItem, Product, PaymentMethod, Customer,
-  KDSOrder, Order, Notification, NotifType
+  KDSOrder, Order, Notification, NotifType,
+  PublicPage, PublicOrder, PublicPageOffer, PublicPageProduct, PublicPageSettings, PublicPageSection
 } from '@/types'
 import type { Lang } from '@/i18n'
-import { MOCK_NOTIFICATIONS } from '@/data/mockData'
+import { MOCK_NOTIFICATIONS, MOCK_PUBLIC_PAGES, MOCK_PUBLIC_ORDERS } from '@/data/mockData'
 
 // ─── Cart Slice ───────────────────────────────────────────────────────────────
 interface CartSlice {
@@ -86,6 +87,29 @@ interface SalesSlice {
   removeHeld: (id: string) => void
 }
 
+// ─── Public Pages Slice ───────────────────────────────────────────────────────
+interface PublicPageSlice {
+  publicPages: PublicPage[]
+  publicOrders: PublicOrder[]
+
+  getPageBySlug: (slug: string) => PublicPage | undefined
+  getPageByCompany: (companyId: string) => PublicPage | undefined
+  upsertPublicPage: (page: PublicPage) => void
+  togglePagePublished: (pageId: string) => void
+  updatePageSettings: (pageId: string, settings: Partial<PublicPageSettings>) => void
+  updatePageSections: (pageId: string, sections: PublicPageSection[]) => void
+  addPageOffer: (pageId: string, offer: PublicPageOffer) => void
+  updatePageOffer: (pageId: string, offer: PublicPageOffer) => void
+  removePageOffer: (pageId: string, offerId: string) => void
+  addPageProduct: (pageId: string, product: PublicPageProduct) => void
+  updatePageProduct: (pageId: string, product: PublicPageProduct) => void
+  removePageProduct: (pageId: string, productId: string) => void
+  updatePageSlug: (pageId: string, slug: string) => void
+  placePublicOrder: (order: Omit<PublicOrder, 'id' | 'createdAt'>) => void
+  updatePublicOrderStatus: (orderId: string, status: PublicOrder['status']) => void
+  getOrdersByPage: (pageId: string) => PublicOrder[]
+}
+
 // ─── UI Slice ─────────────────────────────────────────────────────────────────
 interface UISlice {
   theme: 'dark' | 'light'
@@ -101,7 +125,7 @@ interface UISlice {
 }
 
 // ─── Combined Store ───────────────────────────────────────────────────────────
-type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & UISlice
+type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & UISlice & PublicPageSlice
 
 const TAX_RATE = 0.15
 
@@ -276,6 +300,64 @@ export const useAppStore = create<AppStore>()(
 
       removeHeld: (id) =>
         set({ heldTransactions: get().heldTransactions.filter(h => h.id !== id) }),
+
+      // ── Public Pages ──────────────────────────────────────────────────────
+      publicPages: MOCK_PUBLIC_PAGES,
+      publicOrders: MOCK_PUBLIC_ORDERS,
+
+      getPageBySlug: (slug) => get().publicPages.find(p => p.slug === slug),
+      getPageByCompany: (companyId) => get().publicPages.find(p => p.companyId === companyId),
+
+      upsertPublicPage: (page) => {
+        const pages = get().publicPages
+        const exists = pages.find(p => p.id === page.id)
+        if (exists) {
+          set({ publicPages: pages.map(p => p.id === page.id ? { ...page, updatedAt: new Date().toISOString() } : p) })
+        } else {
+          set({ publicPages: [...pages, { ...page, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }] })
+        }
+      },
+
+      togglePagePublished: (pageId) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, isPublished: !p.isPublished, updatedAt: new Date().toISOString() } : p) }),
+
+      updatePageSettings: (pageId, settings) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, settings: { ...p.settings, ...settings }, updatedAt: new Date().toISOString() } : p) }),
+
+      updatePageSections: (pageId, sections) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, sections, updatedAt: new Date().toISOString() } : p) }),
+
+      addPageOffer: (pageId, offer) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, offers: [...p.offers, offer], updatedAt: new Date().toISOString() } : p) }),
+
+      updatePageOffer: (pageId, offer) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, offers: p.offers.map(o => o.id === offer.id ? offer : o), updatedAt: new Date().toISOString() } : p) }),
+
+      removePageOffer: (pageId, offerId) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, offers: p.offers.filter(o => o.id !== offerId), updatedAt: new Date().toISOString() } : p) }),
+
+      addPageProduct: (pageId, product) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, products: [...p.products, product], updatedAt: new Date().toISOString() } : p) }),
+
+      updatePageProduct: (pageId, product) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, products: p.products.map(pr => pr.id === product.id ? product : pr), updatedAt: new Date().toISOString() } : p) }),
+
+      removePageProduct: (pageId, productId) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, products: p.products.filter(pr => pr.id !== productId), updatedAt: new Date().toISOString() } : p) }),
+
+      updatePageSlug: (pageId, slug) =>
+        set({ publicPages: get().publicPages.map(p => p.id === pageId ? { ...p, slug, updatedAt: new Date().toISOString() } : p) }),
+
+      placePublicOrder: (order) => {
+        const newOrder: PublicOrder = { ...order, id: `po${Date.now()}`, createdAt: new Date().toISOString() }
+        set({ publicOrders: [newOrder, ...get().publicOrders] })
+        set({ publicPages: get().publicPages.map(p => p.id === order.pageId ? { ...p, orderCount: p.orderCount + 1 } : p) })
+      },
+
+      updatePublicOrderStatus: (orderId, status) =>
+        set({ publicOrders: get().publicOrders.map(o => o.id === orderId ? { ...o, status } : o) }),
+
+      getOrdersByPage: (pageId) => get().publicOrders.filter(o => o.pageId === pageId),
     }),
     {
       name: 'nexaerp-store',

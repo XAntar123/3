@@ -209,3 +209,104 @@ export interface Reservation {
   status: 'confirmed' | 'pending' | 'cancelled'
   notes?: string
 }
+
+// ─── Public Pages ─────────────────────────────────────────────────────────────
+export type PublicPageTheme = 'modern' | 'classic' | 'minimal' | 'bold'
+
+export interface PublicPageOffer {
+  id: string
+  title: string
+  titleAr: string
+  description: string
+  descriptionAr: string
+  discountPercent: number
+  validFrom: string
+  validUntil: string
+  image?: string
+  productIds: string[]
+  isActive: boolean
+}
+
+export interface PublicPageProduct {
+  id: string
+  name: string
+  nameAr: string
+  description: string
+  descriptionAr: string
+  price: number
+  originalPrice?: number
+  image?: string
+  category: string
+  isAvailable: boolean
+  isFeatured: boolean
+}
+
+export interface PublicPageSettings {
+  primaryColor: string
+  secondaryColor: string
+  backgroundColor: string
+  theme: PublicPageTheme
+  showLogo: boolean
+  showBanner: boolean
+  bannerText: string
+  bannerTextAr: string
+  logoText: string
+  logoEmoji: string
+  footerText: string
+  footerTextAr: string
+  allowOrders: boolean
+  allowGuestOrders: boolean
+  whatsapp?: string
+  instagram?: string
+  location?: string
+}
+
+export interface PublicPageSection {
+  id: string
+  type: 'hero' | 'offers' | 'products' | 'about' | 'contact'
+  isVisible: boolean
+  order: number
+}
+
+export interface PublicPage {
+  id: string
+  companyId: string
+  companyName: string
+  companyType: CompanyType
+  slug: string
+  title: string
+  titleAr: string
+  description: string
+  descriptionAr: string
+  settings: PublicPageSettings
+  sections: PublicPageSection[]
+  offers: PublicPageOffer[]
+  products: PublicPageProduct[]
+  isPublished: boolean
+  viewCount: number
+  orderCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PublicOrderItem {
+  productId: string
+  productName: string
+  productNameAr: string
+  price: number
+  qty: number
+}
+
+export interface PublicOrder {
+  id: string
+  pageId: string
+  companyId: string
+  customerName: string
+  customerPhone: string
+  customerEmail?: string
+  items: PublicOrderItem[]
+  total: number
+  status: 'pending' | 'confirmed' | 'preparing' | 'delivered' | 'cancelled'
+  notes?: string
+  createdAt: string
+}

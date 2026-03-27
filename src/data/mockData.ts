@@ -1,7 +1,7 @@
 import type {
   User, Company, Product, Customer, Order, Table,
   MenuItem, Supplier, Employee, Reservation, Notification,
-  SalesData, PaymentBreakdown
+  SalesData, PaymentBreakdown, PublicPage, PublicOrder
 } from '@/types'
 
 // ─── Users ────────────────────────────────────────────────────────────────────
@@ -211,3 +211,149 @@ export const COUPONS: Record<string, number> = {
   SAVE20: 20,
   VIP30: 30,
 }
+
+// ─── Public Pages ─────────────────────────────────────────────────────────────
+export const MOCK_PUBLIC_PAGES: PublicPage[] = [
+  {
+    id: 'pp1',
+    companyId: 'c1',
+    companyName: 'سوبر ماركت النور',
+    companyType: 'market',
+    slug: 'nour-market',
+    title: 'Nour Supermarket',
+    titleAr: 'سوبر ماركت النور',
+    description: 'Your neighborhood supermarket with the best prices',
+    descriptionAr: 'سوبر ماركتك المفضل بأفضل الأسعار وأجود المنتجات',
+    isPublished: true,
+    viewCount: 1240,
+    orderCount: 87,
+    createdAt: '2024-01-15',
+    updatedAt: '2024-07-20',
+    settings: {
+      primaryColor: '#22c55e',
+      secondaryColor: '#16a34a',
+      backgroundColor: '#f0fdf4',
+      theme: 'modern',
+      showLogo: true,
+      showBanner: true,
+      bannerText: 'Free delivery on orders over 100 SAR!',
+      bannerTextAr: 'توصيل مجاني للطلبات فوق 100 ريال!',
+      logoText: 'النور',
+      logoEmoji: '🛒',
+      footerText: 'Al Nour Supermarket - Open 7am to 12am',
+      footerTextAr: 'سوبر ماركت النور - مفتوح من 7 صباحاً حتى 12 منتصف الليل',
+      allowOrders: true,
+      allowGuestOrders: true,
+      whatsapp: '+966501234567',
+      instagram: '@nour_market',
+      location: 'الرياض - حي النخيل',
+    },
+    sections: [
+      { id: 's1', type: 'hero', isVisible: true, order: 1 },
+      { id: 's2', type: 'offers', isVisible: true, order: 2 },
+      { id: 's3', type: 'products', isVisible: true, order: 3 },
+      { id: 's4', type: 'about', isVisible: true, order: 4 },
+      { id: 's5', type: 'contact', isVisible: true, order: 5 },
+    ],
+    offers: [
+      {
+        id: 'off1', title: 'Weekend Sale', titleAr: 'تخفيضات نهاية الأسبوع',
+        description: 'Big discounts on dairy products', descriptionAr: 'خصومات كبيرة على منتجات الألبان',
+        discountPercent: 20, validFrom: '2026-03-25', validUntil: '2026-03-30',
+        productIds: ['pp1', 'pp2', 'pp5'], isActive: true,
+      },
+      {
+        id: 'off2', title: 'Fresh Deals', titleAr: 'عروض المنتجات الطازجة',
+        description: 'Save on fresh fruits and vegetables', descriptionAr: 'وفر على الفواكه والخضروات الطازجة',
+        discountPercent: 15, validFrom: '2026-03-20', validUntil: '2026-04-05',
+        productIds: ['pp3', 'pp4'], isActive: true,
+      },
+    ],
+    products: [
+      { id: 'pp1', name: 'Fresh Milk 1L', nameAr: 'حليب طازج 1 لتر', description: 'Full fat fresh milk', descriptionAr: 'حليب طازج كامل الدسم', price: 5.50, originalPrice: 7.00, category: 'ألبان', isAvailable: true, isFeatured: true },
+      { id: 'pp2', name: 'Natural Yogurt', nameAr: 'زبادي طبيعي', description: 'Creamy natural yogurt 500g', descriptionAr: 'زبادي طبيعي كريمي 500 جم', price: 4.00, category: 'ألبان', isAvailable: true, isFeatured: true },
+      { id: 'pp3', name: 'Fresh Tomatoes', nameAr: 'طماطم طازجة', description: 'Fresh tomatoes 1kg', descriptionAr: 'طماطم طازجة 1 كجم', price: 4.50, originalPrice: 6.00, category: 'خضروات', isAvailable: true, isFeatured: false },
+      { id: 'pp4', name: 'Green Apples', nameAr: 'تفاح أخضر', description: 'Fresh green apples 1kg', descriptionAr: 'تفاح أخضر طازج 1 كجم', price: 8.00, category: 'فواكه', isAvailable: true, isFeatured: false },
+      { id: 'pp5', name: 'Pepsi 1.5L', nameAr: 'بيبسي 1.5 لتر', description: 'Cold Pepsi Cola', descriptionAr: 'بيبسي كولا مثلجة', price: 4.00, originalPrice: 5.00, category: 'مشروبات', isAvailable: true, isFeatured: true },
+      { id: 'pp6', name: 'Cheddar Cheese', nameAr: 'جبن شيدر', description: 'Premium cheddar cheese 200g', descriptionAr: 'جبن شيدر فاخر 200 جم', price: 12.00, category: 'ألبان', isAvailable: true, isFeatured: false },
+    ],
+  },
+  {
+    id: 'pp2',
+    companyId: 'c2',
+    companyName: 'مطعم البرج',
+    companyType: 'restaurant',
+    slug: 'burj-restaurant',
+    title: 'Al Burj Restaurant',
+    titleAr: 'مطعم البرج',
+    description: 'Authentic Arabic cuisine in the heart of the city',
+    descriptionAr: 'أصالة المطبخ العربي في قلب المدينة',
+    isPublished: true,
+    viewCount: 3560,
+    orderCount: 215,
+    createdAt: '2023-11-01',
+    updatedAt: '2024-08-10',
+    settings: {
+      primaryColor: '#f59e0b',
+      secondaryColor: '#d97706',
+      backgroundColor: '#fffbeb',
+      theme: 'bold',
+      showLogo: true,
+      showBanner: true,
+      bannerText: 'Free delivery within 5km - Order now!',
+      bannerTextAr: 'توصيل مجاني داخل 5 كم - اطلب الآن!',
+      logoText: 'البرج',
+      logoEmoji: '🍽️',
+      footerText: 'Al Burj Restaurant - Serving since 2018',
+      footerTextAr: 'مطعم البرج - نخدمكم منذ 2018',
+      allowOrders: true,
+      allowGuestOrders: true,
+      whatsapp: '+966507654321',
+      instagram: '@burj_restaurant',
+      location: 'الرياض - حي العليا',
+    },
+    sections: [
+      { id: 's1', type: 'hero', isVisible: true, order: 1 },
+      { id: 's2', type: 'offers', isVisible: true, order: 2 },
+      { id: 's3', type: 'products', isVisible: true, order: 3 },
+      { id: 's4', type: 'about', isVisible: true, order: 4 },
+      { id: 's5', type: 'contact', isVisible: true, order: 5 },
+    ],
+    offers: [
+      {
+        id: 'off3', title: 'Family Meal Deal', titleAr: 'وجبة العائلة',
+        description: 'Family meal for 4 with drinks', descriptionAr: 'وجبة عائلية لـ 4 أشخاص مع المشروبات',
+        discountPercent: 25, validFrom: '2026-03-01', validUntil: '2026-04-30',
+        productIds: ['rp1', 'rp2'], isActive: true,
+      },
+    ],
+    products: [
+      { id: 'rp1', name: 'Grilled Chicken', nameAr: 'دجاج مشوي', description: 'Half grilled chicken with rice and salad', descriptionAr: 'نصف دجاجة مشوية مع أرز وسلطة', price: 45.00, category: 'دواجن', isAvailable: true, isFeatured: true },
+      { id: 'rp2', name: 'Lamb Mandi', nameAr: 'مندي لحم', description: 'Traditional lamb mandi for 2 persons', descriptionAr: 'مندي لحم تقليدي لشخصين', price: 95.00, category: 'لحوم', isAvailable: true, isFeatured: true },
+      { id: 'rp3', name: 'Shawarma', nameAr: 'شاورما دجاج', description: 'Chicken shawarma sandwich', descriptionAr: 'ساندويش شاورما دجاج', price: 18.00, category: 'ساندويشات', isAvailable: true, isFeatured: false },
+      { id: 'rp4', name: 'Mixed Grill', nameAr: 'مشاوي مشكلة', description: 'Selection of grilled meats', descriptionAr: 'تشكيلة من أفضل المشاوي', price: 120.00, category: 'لحوم', isAvailable: true, isFeatured: true },
+      { id: 'rp5', name: 'Hummus', nameAr: 'حمص بالطحينة', description: 'Creamy hummus with olive oil', descriptionAr: 'حمص كريمي مع زيت الزيتون', price: 15.00, category: 'مقبلات', isAvailable: true, isFeatured: false },
+    ],
+  },
+]
+
+export const MOCK_PUBLIC_ORDERS: PublicOrder[] = [
+  {
+    id: 'po1', pageId: 'pp1', companyId: 'c1',
+    customerName: 'أبو أحمد', customerPhone: '0501234567', customerEmail: 'aboahmad@email.com',
+    items: [
+      { productId: 'pp1', productName: 'Fresh Milk 1L', productNameAr: 'حليب طازج 1 لتر', price: 5.50, qty: 2 },
+      { productId: 'pp5', productName: 'Pepsi 1.5L', productNameAr: 'بيبسي 1.5 لتر', price: 4.00, qty: 3 },
+    ],
+    total: 23.00, status: 'delivered', notes: 'يرجى التوصيل قبل المغرب', createdAt: '2026-03-25T10:30:00',
+  },
+  {
+    id: 'po2', pageId: 'pp2', companyId: 'c2',
+    customerName: 'نورة القحطاني', customerPhone: '0561234567',
+    items: [
+      { productId: 'rp2', productName: 'Lamb Mandi', productNameAr: 'مندي لحم', price: 95.00, qty: 1 },
+      { productId: 'rp5', productName: 'Hummus', productNameAr: 'حمص بالطحينة', price: 15.00, qty: 2 },
+    ],
+    total: 125.00, status: 'confirmed', createdAt: '2026-03-26T19:00:00',
+  },
+]
