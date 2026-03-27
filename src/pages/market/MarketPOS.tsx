@@ -1,0 +1,370 @@
+import React, { useState, useRef } from 'react'
+import { useAppStore } from '@/store/useAppStore'
+import { useT } from '@/i18n'
+import { Btn, SearchBar, Chip, Badge, Modal } from '@/components/ui'
+import { MOCK_PRODUCTS, MOCK_CUSTOMERS, COUPONS } from '@/data/mockData'
+import type { Product, Customer, PaymentMethod } from '@/types'
+
+const CATEGORIES = ['all', 'dairy', 'bakery', 'meat', 'vegetables', 'fruits', 'beverages', 'snacks', 'cleaning', 'personal_care', 'frozen']
+
+const CAT_LABELS: Record<string, { ar: string; en: string }> = {
+  all:         { ar: 'الكل',           en: 'All' },
+  dairy:       { ar: 'ألبان',          en: 'Dairy' },
+  bakery:      { ar: 'مخبوزات',        en: 'Bakery' },
+  meat:        { ar: 'لحوم',           en: 'Meat' },
+  vegetables:  { ar: 'خضروات',         en: 'Vegetables' },
+  fruits:      { ar: 'فواكه',          en: 'Fruits' },
+  beverages:   { ar: 'مشروبات',        en: 'Beverages' },
+  snacks:      { ar: 'سناكات',         en: 'Snacks' },
+  cleaning:    { ar: 'تنظيف',          en: 'Cleaning' },
+  personal_care:{ ar: 'عناية شخصية',  en: 'Personal Care' },
+  frozen:      { ar: 'مجمدات',         en: 'Frozen' },
+}
+
+const PAYMENT_ICONS: Record<PaymentMethod, string> = { cash: '💵', card: '💳', transfer: '📲', credit: '📋' }
+
+export function MarketPOS() {
+  const { lang, cartItems, addToCart, removeFromCart, updateQty, clearCart,
+    couponCode, couponDiscount, applyCoupon, removeCoupon,
+    selectedCustomer, setCustomer, paymentMethod, setPaymentMethod,
+    getSubtotal, getDiscount, getTax, getTotal } = useAppStore()
+  const t = useT(lang)
+
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('all')
+  const [couponInput, setCouponInput] = useState('')
+  const [couponError, setCouponError] = useState('')
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [showInvoice, setShowInvoice] = useState(false)
+  const [lastInvoice, setLastInvoice] = useState<{ id: string; items: typeof cartItems; total: number; customer?: Customer } | null>(null)
+  const invoiceRef = useRef<HTMLDivElement>(null)
+
+  const filteredProducts = MOCK_PRODUCTS.filter(p => {
+    const matchSearch = p.nameAr.includes(search) || p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode.includes(search)
+    const matchCat = category === 'all' || p.category === category
+    return matchSearch && matchCat
+  })
+
+  const customerResults = customerSearch
+    ? MOCK_CUSTOMERS.filter(c => c.name.includes(customerSearch) || c.phone.includes(customerSearch))
+    : []
+
+  function handleApplyCoupon() {
+    const code = couponInput.toUpperCase().trim()
+    if (COUPONS[code]) {
+      applyCoupon(code, COUPONS[code])
+      setCouponError('')
+      setCouponInput('')
+    } else {
+      setCouponError(lang === 'ar' ? 'كوبون غير صالح' : 'Invalid coupon')
+    }
+  }
+
+  function handleCheckout() {
+    if (cartItems.length === 0) return
+    const invoice = {
+      id: `INV-${Date.now()}`,
+      items: [...cartItems],
+      total: getTotal(),
+      customer: selectedCustomer ?? undefined,
+    }
+    setLastInvoice(invoice)
+    setShowInvoice(true)
+  }
+
+  function handlePrint() {
+    window.print()
+  }
+
+  function handleNewSale() {
+    clearCart()
+    setShowInvoice(false)
+    setLastInvoice(null)
+  }
+
+  const subtotal = getSubtotal()
+  const discount = getDiscount()
+  const tax = getTax()
+  const total = getTotal()
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 16, height: 'calc(100vh - 90px)' }} className="pos-layout">
+      {/* Products Panel */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
+        {/* Filters */}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <SearchBar value={search} onChange={setSearch} placeholder={lang === 'ar' ? 'اسم / باركود...' : 'Name / Barcode...'} style={{ flex: 1, minWidth: 200 }} />
+        </div>
+        <div className="chips-row" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+          {CATEGORIES.map(cat => (
+            <Chip
+              key={cat}
+              label={lang === 'ar' ? CAT_LABELS[cat].ar : CAT_LABELS[cat].en}
+              active={category === cat}
+              onClick={() => setCategory(cat)}
+            />
+          ))}
+        </div>
+
+        {/* Products Grid */}
+        <div style={{
+          flex: 1,
+          overflow: 'auto',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+          gap: 10,
+          alignContent: 'start',
+        }}>
+          {filteredProducts.map(p => (
+            <div
+              key={p.id}
+              className="product-card"
+              onClick={() => addToCart(p)}
+            >
+              <div style={{ fontSize: '1.6rem', textAlign: 'center', marginBottom: 4 }}>
+                {p.category === 'dairy' ? '🥛' : p.category === 'bakery' ? '🍞' : p.category === 'meat' ? '🥩' : p.category === 'beverages' ? '🥤' : p.category === 'fruits' ? '🍎' : p.category === 'vegetables' ? '🥦' : p.category === 'snacks' ? '🍿' : p.category === 'frozen' ? '🧊' : p.category === 'cleaning' ? '🧹' : '🛒'}
+              </div>
+              <div className="product-name">{lang === 'ar' ? p.nameAr : p.name}</div>
+              <div className="product-price">{p.price.toFixed(2)}</div>
+              <div className="product-stock">
+                <span style={{ color: p.stock < 20 ? 'var(--danger)' : p.stock < 50 ? 'var(--warning)' : 'var(--success)' }}>
+                  ■
+                </span> {p.stock} {p.unit}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Cart Panel */}
+      <div style={{
+        background: 'var(--s2)',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--r-md)',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+      }}>
+        {/* Cart header */}
+        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--s3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontWeight: 700 }}>
+            🛒 {t('cart')} ({cartItems.length})
+          </span>
+          {cartItems.length > 0 && (
+            <button onClick={clearCart} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.78rem', fontFamily: 'Cairo, sans-serif' }}>
+              {t('clear_cart')}
+            </button>
+          )}
+        </div>
+
+        {/* Cart items */}
+        <div style={{ flex: 1, overflow: 'auto', padding: '0 16px' }}>
+          {cartItems.length === 0 ? (
+            <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)' }}>
+              <div style={{ fontSize: '2rem', marginBottom: 8 }}>🛒</div>
+              <div style={{ fontSize: '0.85rem' }}>{lang === 'ar' ? 'السلة فارغة — انقر على منتج' : 'Cart is empty — click a product'}</div>
+            </div>
+          ) : (
+            cartItems.map(item => (
+              <div key={item.product.id} className="cart-item">
+                <div className="cart-item-name">{lang === 'ar' ? item.product.nameAr : item.product.name}</div>
+                <div className="cart-qty-control">
+                  <button className="cart-qty-btn" onClick={() => updateQty(item.product.id, item.qty - 1)}>−</button>
+                  <span className="mono" style={{ minWidth: 24, textAlign: 'center', fontWeight: 600 }}>{item.qty}</span>
+                  <button className="cart-qty-btn" onClick={() => updateQty(item.product.id, item.qty + 1)}>+</button>
+                </div>
+                <div className="cart-item-price">{(item.product.price * item.qty).toFixed(2)}</div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Customer search */}
+        <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border)' }}>
+          <div style={{ position: 'relative' }}>
+            <input
+              className="input"
+              style={{ fontSize: '0.82rem' }}
+              placeholder={lang === 'ar' ? '👤 بحث عميل...' : '👤 Customer search...'}
+              value={selectedCustomer ? selectedCustomer.name : customerSearch}
+              onChange={e => { setCustomerSearch(e.target.value); if (selectedCustomer) setCustomer(null) }}
+            />
+            {customerResults.length > 0 && (
+              <div style={{
+                position: 'absolute', bottom: '100%', left: 0, right: 0,
+                background: 'var(--s3)', border: '1px solid var(--border)',
+                borderRadius: 'var(--r-sm)', zIndex: 10, maxHeight: 160, overflow: 'auto',
+              }}>
+                {customerResults.map(c => (
+                  <div
+                    key={c.id}
+                    onClick={() => { setCustomer(c); setCustomerSearch('') }}
+                    style={{ padding: '8px 12px', cursor: 'pointer', fontSize: '0.82rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between' }}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'var(--hover)')}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    <span style={{ fontWeight: 600 }}>{c.name}</span>
+                    <span style={{ color: 'var(--success)', fontSize: '0.72rem' }}>
+                      {t('loyalty_discount')}: {c.discount}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          {selectedCustomer && (
+            <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--success)' }}>
+                ✓ {selectedCustomer.name} — {t('loyalty_discount')}: {selectedCustomer.discount}%
+              </span>
+              <button onClick={() => setCustomer(null)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.75rem' }}>✕</button>
+            </div>
+          )}
+        </div>
+
+        {/* Coupon */}
+        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              className="input"
+              style={{ fontSize: '0.82rem', textTransform: 'uppercase' }}
+              placeholder={lang === 'ar' ? '🎫 كوبون خصم...' : '🎫 Coupon code...'}
+              value={couponCode ? `✓ ${couponCode} (${couponDiscount}%)` : couponInput}
+              onChange={e => !couponCode && setCouponInput(e.target.value)}
+              readOnly={!!couponCode}
+            />
+            {couponCode
+              ? <Btn variant="danger" size="sm" onClick={removeCoupon}>✕</Btn>
+              : <Btn variant="outline" size="sm" onClick={handleApplyCoupon}>{t('apply')}</Btn>
+            }
+          </div>
+          {couponError && <div style={{ fontSize: '0.72rem', color: 'var(--danger)', marginTop: 4 }}>{couponError}</div>}
+        </div>
+
+        {/* Payment method */}
+        <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)' }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginBottom: 8, fontWeight: 600 }}>{t('payment_method')}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            {(['cash', 'card', 'transfer', 'credit'] as PaymentMethod[]).map(pm => (
+              <button
+                key={pm}
+                onClick={() => setPaymentMethod(pm)}
+                style={{
+                  padding: '7px 10px',
+                  borderRadius: 'var(--r-sm)',
+                  border: `1px solid ${paymentMethod === pm ? 'var(--accent)' : 'var(--border)'}`,
+                  background: paymentMethod === pm ? 'var(--accent-bg)' : 'var(--s3)',
+                  color: paymentMethod === pm ? 'var(--accent)' : 'var(--muted)',
+                  cursor: 'pointer',
+                  fontSize: '0.78rem',
+                  fontFamily: 'Cairo, sans-serif',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                {PAYMENT_ICONS[pm]} {t(pm as Parameters<typeof t>[0])}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Totals */}
+        <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', background: 'var(--s3)' }}>
+          {[
+            { label: t('subtotal'), value: subtotal.toFixed(2), color: 'var(--text)' },
+            discount > 0 && { label: `${t('discount')} ${couponCode ? `(${couponCode})` : selectedCustomer ? `(${t('loyalty_discount')})` : ''}`, value: `-${discount.toFixed(2)}`, color: 'var(--success)' },
+            { label: `${lang === 'ar' ? 'ضريبة القيمة المضافة' : 'VAT'} (15%)`, value: tax.toFixed(2), color: 'var(--muted)' },
+          ].filter(Boolean).map((row: any) => (
+            <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 4 }}>
+              <span style={{ color: 'var(--muted)' }}>{row.label}</span>
+              <span className="mono" style={{ color: row.color }}>{row.value}</span>
+            </div>
+          ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.1rem', paddingTop: 8, borderTop: '1px solid var(--border)', marginTop: 6 }}>
+            <span>{t('total')}</span>
+            <span className="mono" style={{ color: 'var(--accent)' }}>{total.toFixed(2)} SAR</span>
+          </div>
+        </div>
+
+        {/* Checkout button */}
+        <div style={{ padding: 12 }}>
+          <Btn
+            variant="success"
+            size="lg"
+            style={{ width: '100%' }}
+            onClick={handleCheckout}
+            disabled={cartItems.length === 0}
+          >
+            ✓ {t('checkout')} — {total.toFixed(2)} SAR
+          </Btn>
+        </div>
+      </div>
+
+      {/* Invoice Modal */}
+      <Modal
+        open={showInvoice}
+        onClose={() => setShowInvoice(false)}
+        title={`🧾 ${t('invoice')} — ${lastInvoice?.id}`}
+        footer={
+          <>
+            <Btn variant="secondary" onClick={handleNewSale}>{lang === 'ar' ? 'بيع جديد' : 'New Sale'}</Btn>
+            <Btn variant="primary" onClick={handlePrint}>🖨️ {t('print')}</Btn>
+          </>
+        }
+      >
+        {lastInvoice && (
+          <div ref={invoiceRef} className="invoice-print">
+            <div style={{ textAlign: 'center', marginBottom: 16 }}>
+              <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>سوبر ماركت النور</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                {lastInvoice.id} — {new Date().toLocaleDateString('ar-SA')}
+              </div>
+              {lastInvoice.customer && (
+                <div style={{ fontSize: '0.78rem', color: 'var(--accent)', marginTop: 4 }}>
+                  العميل: {lastInvoice.customer.name}
+                </div>
+              )}
+              <Badge variant="success" style={{ marginTop: 6 }}>
+                {lang === 'ar' ? 'ZATCA مطابق' : 'ZATCA Compliant'}
+              </Badge>
+            </div>
+
+            <div style={{ margin: '12px 0', borderTop: '1px dashed var(--border)', borderBottom: '1px dashed var(--border)', padding: '8px 0' }}>
+              {lastInvoice.items.map(item => (
+                <div key={item.product.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: 4 }}>
+                  <span>{lang === 'ar' ? item.product.nameAr : item.product.name} × {item.qty}</span>
+                  <span className="mono">{(item.product.price * item.qty).toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ fontSize: '0.82rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span style={{ color: 'var(--muted)' }}>{t('subtotal')}</span>
+                <span className="mono">{subtotal.toFixed(2)}</span>
+              </div>
+              {discount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, color: 'var(--success)' }}>
+                  <span>{t('discount')}</span>
+                  <span className="mono">-{discount.toFixed(2)}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                <span style={{ color: 'var(--muted)' }}>ضريبة 15%</span>
+                <span className="mono">{tax.toFixed(2)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1rem', paddingTop: 8, borderTop: '1px solid var(--border)' }}>
+                <span>{t('total')}</span>
+                <span className="mono" style={{ color: 'var(--accent)' }}>{lastInvoice.total.toFixed(2)} SAR</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  )
+}

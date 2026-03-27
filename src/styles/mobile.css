@@ -1,0 +1,192 @@
+/* ═══════════════════════════════════════════════════
+   NexaERP v4 — Responsive & Mobile Styles
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Sidebar Overlay (mobile) ────────────────────── */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 99;
+  animation: fadeIn 0.2s ease;
+}
+
+/* ─── Desktop (1024px+) ───────────────────────────── */
+@media (min-width: 1024px) {
+  .topbar-menu-btn { display: none; }
+  .sidebar { transform: none !important; }
+}
+
+/* ─── Tablet (768px – 1023px) ─────────────────────── */
+@media (max-width: 1023px) {
+  :root {
+    --sidebar-w: 220px;
+  }
+
+  .topbar-menu-btn { display: flex; }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    inset-inline-start: 0;
+    height: 100vh;
+    z-index: 200;
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-lg);
+  }
+  [dir="rtl"] .sidebar {
+    transform: translateX(100%);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-overlay.visible { display: block; }
+
+  .page-content { padding: 16px; }
+
+  /* Grid adjustments */
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(2, 1fr); }
+
+  /* POS layout */
+  .pos-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .pos-cart { max-height: 45vh; }
+}
+
+/* ─── Mobile (max 767px) ──────────────────────────── */
+@media (max-width: 767px) {
+  html { font-size: 14px; }
+
+  .page-content { padding: 12px; }
+
+  /* Hide some topbar items */
+  .topbar-portal-badge .portal-text { display: none; }
+
+  /* Stat cards */
+  .stat-card { padding: 14px; }
+  .stat-value { font-size: 1.3rem; }
+  .stat-icon { width: 40px; height: 40px; font-size: 1.1rem; }
+
+  /* Grid */
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+  .grid-2 { grid-template-columns: 1fr; }
+
+  /* Form rows */
+  .form-row { grid-template-columns: 1fr; }
+
+  /* Card padding */
+  .card { padding: 14px; }
+
+  /* Login */
+  .login-box { padding: 24px 20px; }
+
+  /* Portal cards */
+  .portal-cards { flex-direction: column; align-items: center; }
+  .portal-card { max-width: 100%; width: 100%; min-width: unset; padding: 24px; flex-direction: row; text-align: start; }
+  .portal-card-icon { width: 52px; height: 52px; font-size: 1.5rem; flex-shrink: 0; }
+
+  /* Tables scroll */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Section header wrap */
+  .section-header { flex-direction: column; align-items: flex-start; }
+
+  /* Modal full screen */
+  .modal { max-width: 100%; border-radius: var(--r-md); }
+  .modal-overlay { padding: 8px; align-items: flex-end; }
+
+  /* KDS grid */
+  .kds-grid { grid-template-columns: 1fr !important; }
+
+  /* Topbar compact */
+  .topbar { padding: 0 10px; gap: 8px; }
+  .topbar-right { gap: 4px; }
+
+  /* Charts */
+  .chart-container { height: 180px; }
+}
+
+/* ─── Small Mobile (max 480px) ────────────────────── */
+@media (max-width: 480px) {
+  .grid-4 { grid-template-columns: 1fr 1fr; }
+
+  .product-card .product-name { font-size: 0.75rem; }
+
+  /* Tabs scroll */
+  .tabs { overflow-x: auto; }
+  .tab { white-space: nowrap; }
+
+  /* Chips scroll */
+  .chips-row {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .modal { padding: 16px; }
+
+  /* Hide some table columns on mobile */
+  .hide-mobile { display: none !important; }
+
+  .portal-card { flex-direction: column; text-align: center; }
+}
+
+/* ─── Hamburger Animation ─────────────────────────── */
+.hamburger {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  padding: 4px;
+}
+.hamburger-line {
+  width: 20px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  transition: all var(--t-normal);
+  transform-origin: center;
+}
+.hamburger.open .hamburger-line:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+.hamburger.open .hamburger-line:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+.hamburger.open .hamburger-line:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* ─── Touch improvements ──────────────────────────── */
+@media (hover: none) {
+  .product-card:hover { transform: none; }
+  .stat-card:hover { transform: none; }
+  .portal-card:hover { transform: none; }
+
+  .btn { -webkit-tap-highlight-color: transparent; }
+  .sidebar-item { -webkit-tap-highlight-color: transparent; }
+
+  /* Bigger touch targets */
+  .cart-qty-btn { width: 32px; height: 32px; }
+  .topbar-icon-btn { width: 40px; height: 40px; }
+}
+
+/* ─── Print ───────────────────────────────────────── */
+@media print {
+  .sidebar,
+  .topbar,
+  .btn,
+  .tabs,
+  .section-header { display: none !important; }
+
+  .page-content { padding: 0; overflow: visible; }
+  .main-area { overflow: visible; }
+  .app-shell { display: block; height: auto; }
+}

@@ -1,0 +1,245 @@
+/* ═══════════════════════════════════════════════════
+   NexaERP v4 — Design Tokens & Global Styles
+   ═══════════════════════════════════════════════════ */
+
+/* Google Fonts fallback (already loaded via index.html) */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ─── Dark Mode (default) ─────────────────────────── */
+:root,
+[data-theme="dark"] {
+  /* Backgrounds */
+  --bg:     #06080f;
+  --s1:     #0d1117;
+  --s2:     #161b22;
+  --s3:     #21262d;
+  --s4:     #2d333b;
+
+  /* Borders & text */
+  --border: #30363d;
+  --text:   #e6edf3;
+  --muted:  #7d8590;
+  --hover:  rgba(255,255,255,0.06);
+
+  /* Portal accent colors */
+  --admin-primary:   #58a6ff;
+  --admin-secondary: #8957e5;
+  --market-primary:  #3fb950;
+  --market-secondary:#2ea043;
+  --rest-primary:    #f78166;
+  --rest-secondary:  #da3633;
+
+  /* Current portal accent (dynamic) */
+  --accent:   #58a6ff;
+  --accent2:  #8957e5;
+  --accent-bg: rgba(88,166,255,0.1);
+
+  /* Status colors */
+  --success: #3fb950;
+  --warning: #d29922;
+  --danger:  #f85149;
+  --info:    #79c0ff;
+
+  /* Sidebar & topbar dimensions */
+  --sidebar-w: 240px;
+  --sidebar-collapsed: 60px;
+  --topbar-h: 60px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+
+  /* Radius */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+
+  /* Transitions */
+  --t-fast: 0.15s ease;
+  --t-normal: 0.25s ease;
+  --t-slow: 0.4s ease;
+}
+
+/* ─── Light Mode ──────────────────────────────────── */
+[data-theme="light"] {
+  --bg:     #f0f2f5;
+  --s1:     #ffffff;
+  --s2:     #f6f8fa;
+  --s3:     #eaecef;
+  --s4:     #dde1e7;
+
+  --border: #d0d7de;
+  --text:   #1f2328;
+  --muted:  #636c76;
+  --hover:  rgba(0,0,0,0.05);
+
+  --admin-primary:   #0969da;
+  --admin-secondary: #8250df;
+  --market-primary:  #1a7f37;
+  --market-secondary:#1a7f37;
+  --rest-primary:    #cf222e;
+  --rest-secondary:  #a40e26;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.12);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.15);
+}
+
+/* ─── Portal Color Switchers ──────────────────────── */
+[data-portal="admin"] {
+  --accent:    var(--admin-primary);
+  --accent2:   var(--admin-secondary);
+  --accent-bg: rgba(88,166,255,0.1);
+}
+[data-portal="market"] {
+  --accent:    var(--market-primary);
+  --accent2:   var(--market-secondary);
+  --accent-bg: rgba(63,185,80,0.1);
+}
+[data-portal="restaurant"] {
+  --accent:    var(--rest-primary);
+  --accent2:   var(--rest-secondary);
+  --accent-bg: rgba(247,129,102,0.1);
+}
+
+/* ─── Reset & Base ────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 15px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background var(--t-normal), color var(--t-normal);
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+img { max-width: 100%; display: block; }
+
+/* Numbers & code use monospace font */
+.mono, code, .price, .qty, .stat-value {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+}
+
+/* ─── Scrollbar ───────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--s2); }
+::-webkit-scrollbar-thumb { background: var(--s4); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* ─── Utilities ───────────────────────────────────── */
+.flex { display: flex; }
+.flex-col { display: flex; flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.gap-6 { gap: 24px; }
+.flex-1 { flex: 1; }
+.flex-wrap { flex-wrap: wrap; }
+
+.text-muted { color: var(--muted); }
+.text-accent { color: var(--accent); }
+.text-success { color: var(--success); }
+.text-warning { color: var(--warning); }
+.text-danger { color: var(--danger); }
+.text-sm { font-size: 0.8rem; }
+.text-xs { font-size: 0.72rem; }
+.text-lg { font-size: 1.1rem; }
+.text-xl { font-size: 1.3rem; }
+.text-2xl { font-size: 1.6rem; }
+.font-bold { font-weight: 700; }
+.font-semibold { font-weight: 600; }
+.font-medium { font-weight: 500; }
+
+.w-full { width: 100%; }
+.h-full { height: 100%; }
+.overflow-hidden { overflow: hidden; }
+.overflow-auto { overflow: auto; }
+.relative { position: relative; }
+.absolute { position: absolute; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.grid { display: grid; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-cols-auto { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+
+.p-2 { padding: 8px; }
+.p-3 { padding: 12px; }
+.p-4 { padding: 16px; }
+.p-6 { padding: 24px; }
+.px-3 { padding-left: 12px; padding-right: 12px; }
+.px-4 { padding-left: 16px; padding-right: 16px; }
+.py-2 { padding-top: 8px; padding-bottom: 8px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-6 { margin-bottom: 24px; }
+.mt-4 { margin-top: 16px; }
+
+.rounded-sm { border-radius: var(--r-sm); }
+.rounded { border-radius: var(--r-md); }
+.rounded-lg { border-radius: var(--r-lg); }
+.rounded-full { border-radius: 9999px; }
+
+.border { border: 1px solid var(--border); }
+.border-t { border-top: 1px solid var(--border); }
+.border-b { border-bottom: 1px solid var(--border); }
+
+/* ─── Spinner ─────────────────────────────────────── */
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--s3);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Animations ──────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-4px); }
+}
+
+.fade-in  { animation: fadeIn 0.3s ease; }
+.slide-in { animation: slideIn 0.3s ease; }
+.pulse    { animation: pulse 2s infinite; }
+
+/* ─── Focus ring ──────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
