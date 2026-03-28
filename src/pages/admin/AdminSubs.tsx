@@ -1,20 +1,29 @@
 import React, { useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import { useT } from '@/i18n'
-import { SectionHeader, Card, Badge, Btn, ProgressRow } from '@/components/ui'
+import { SectionHeader, Card, Badge, Btn, ProgressRow, Modal } from '@/components/ui'
 import { MOCK_COMPANIES } from '@/data/mockData'
+import type { Company } from '@/types'
 
 export function AdminSubs() {
-  const { lang } = useAppStore()
+  const { lang, addToast } = useAppStore()
   const t = useT(lang)
   const [view, setView] = useState<'grid' | 'table'>('grid')
+  const [companies, setCompanies] = useState(MOCK_COMPANIES)
+  const [renewTarget, setRenewTarget] = useState<Company | null>(null)
+  const [renewMonths, setRenewMonths] = useState(12)
 
-  const planStats = {
-    starter: MOCK_COMPANIES.filter(c => c.plan === 'starter').length,
-    pro: MOCK_COMPANIES.filter(c => c.plan === 'pro').length,
-    enterprise: MOCK_COMPANIES.filter(c => c.plan === 'enterprise').length,
+  function handleRenew() {
+    if (!renewTarget) return
+    setCompanies(prev => prev.map(c => {
+      if (c.id !== renewTarget.id) return c
+      const base = new Date(c.expiresAt) > new Date() ? new Date(c.expiresAt) : new Date()
+      base.setMonth(base.getMonth() + renewMonths)
+      return { ...c, status: 'active' as const, expiresAt: base.toISOString().split('T')[0] }
+    }))
+    addToast('success', lang === 'ar' ? `تم تجديد اشتراك ${renewTarget.name}` : `Renewed ${renewTarget.name}`)
+    setRenewTarget(null)
   }
-  const total = MOCK_COMPANIES.length
 
   const PLAN_COLORS = {
     starter: 'var(--muted)',
@@ -49,12 +58,12 @@ export function AdminSubs() {
                 </div>
               </div>
               <span className="mono" style={{ fontSize: '1.8rem', fontWeight: 800, color: PLAN_COLORS[plan] }}>
-                {planStats[plan]}
+                {companies.filter(c => c.plan === plan).length}
               </span>
             </div>
             <ProgressRow
               label={lang === 'ar' ? 'نسبة الاستخدام' : 'Usage'}
-              value={Math.round((planStats[plan] / total) * 100)}
+              value={Math.round((companies.filter(c => c.plan === plan).length / companies.length) * 100)}
               color={PLAN_COLORS[plan]}
             />
           </Card>
@@ -77,7 +86,7 @@ export function AdminSubs() {
               </tr>
             </thead>
             <tbody>
-              {MOCK_COMPANIES.map(c => {
+              {companies.map(c => {
                 const daysLeft = Math.max(0, Math.floor((new Date(c.expiresAt).getTime() - Date.now()) / 86400000))
                 return (
                   <tr key={c.id}>
@@ -111,7 +120,7 @@ export function AdminSubs() {
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
-                        <Btn variant="outline" size="sm">{lang === 'ar' ? 'تجديد' : 'Renew'}</Btn>
+                        <Btn variant="outline" size="sm" onClick={() => { setRenewTarget(c); setRenewMonths(12) }}>{lang === 'ar' ? 'تجديد' : 'Renew'}</Btn>
                         <Btn variant="ghost" size="sm">✏️</Btn>
                       </div>
                     </td>
@@ -122,6 +131,38 @@ export function AdminSubs() {
           </table>
         </div>
       </Card>
+
+      <Modal
+        open={!!renewTarget}
+        onClose={() => setRenewTarget(null)}
+        title={lang === 'ar' ? 'تجديد الاشتراك' : 'Renew Subscription'}
+        footer={<><Btn variant="secondary" onClick={() => setRenewTarget(null)}>{t('cancel')}</Btn><Btn variant="success" onClick={handleRenew}>{lang === 'ar' ? 'تجديد' : 'Renew'}</Btn></>}
+      >
+        {renewTarget && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ padding: 12, background: 'var(--s3)', borderRadius: 'var(--r-sm)', fontSize: '0.85rem' }}>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>{renewTarget.name}</div>
+              <div style={{ color: 'var(--muted)' }}>{t('plan')}: <strong>{renewTarget.plan}</strong></div>
+              <div style={{ color: 'var(--muted)' }}>{lang === 'ar' ? 'الانتهاء الحالي' : 'Current expiry'}: <strong>{renewTarget.expiresAt}</strong></div>
+            </div>
+            <label style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+              {lang === 'ar' ? 'مدة التجديد' : 'Renewal Period'}
+              <select className="input" style={{ marginTop: 4 }} value={renewMonths} onChange={e => setRenewMonths(Number(e.target.value))}>
+                <option value={1}>{lang === 'ar' ? 'شهر واحد' : '1 Month'}</option>
+                <option value={3}>{lang === 'ar' ? '3 أشهر' : '3 Months'}</option>
+                <option value={6}>{lang === 'ar' ? '6 أشهر' : '6 Months'}</option>
+                <option value={12}>{lang === 'ar' ? 'سنة كاملة' : '1 Year'}</option>
+              </select>
+            </label>
+            <div style={{ padding: 10, background: 'var(--accent-bg)', borderRadius: 'var(--r-sm)', display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+              <span style={{ color: 'var(--muted)' }}>{lang === 'ar' ? 'التكلفة الإجمالية' : 'Total Cost'}</span>
+              <span className="mono" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                {(PLAN_PRICES[renewTarget.plan] * renewMonths).toLocaleString()} SAR
+              </span>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }
