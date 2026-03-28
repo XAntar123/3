@@ -261,6 +261,24 @@ export interface OnlineReservation {
   createdAt: string
 }
 
+// ─── Messaging System ────────────────────────────────────────────────────────
+export type MessageType = 'announcement' | 'alert' | 'update' | 'inquiry'
+export type MessagePriority = 'normal' | 'urgent'
+
+export interface SystemMessage {
+  id: string
+  fromId: 'admin' | string        // 'admin' or companyId
+  fromName: string
+  toId: 'all' | string            // 'all' = broadcast, or companyId or 'admin'
+  subject: string
+  body: string
+  type: MessageType
+  priority: MessagePriority
+  read: boolean
+  readAt?: string
+  createdAt: string
+}
+
 // ─── Commission System ────────────────────────────────────────────────────────
 export interface CommissionRecord {
   id: string

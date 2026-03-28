@@ -46,6 +46,9 @@ import { RestOnlineOrders }  from '@/pages/rest/RestOnlineOrders'
 
 // Admin store builder
 import { AdminStoreBuilder } from '@/pages/admin/AdminStoreBuilder'
+import { AdminMessages }     from '@/pages/admin/AdminMessages'
+import { MarketMessages }    from '@/pages/market/MarketMessages'
+import { RestMessages }      from '@/pages/rest/RestMessages'
 
 // Public store page
 import { StorePage } from '@/pages/public/StorePage'
@@ -84,6 +87,7 @@ export default function App() {
             <Route path="admin/settings"           element={<AdminSettings />} />
             <Route path="admin/commissions"        element={<AdminCommissions />} />
             <Route path="admin/store-builder"      element={<AdminStoreBuilder />} />
+            <Route path="admin/messages"           element={<AdminMessages />} />
 
             {/* Market */}
             <Route path="market"                   element={<MarketDashboard />} />
@@ -98,6 +102,7 @@ export default function App() {
             <Route path="market/reports"           element={<MarketReports />} />
             <Route path="market/commissions"       element={<MarketCommissions />} />
             <Route path="market/online-orders"     element={<MarketOnlineOrders />} />
+            <Route path="market/messages"          element={<MarketMessages />} />
 
             {/* Restaurant */}
             <Route path="restaurant"               element={<RestDashboard />} />
@@ -111,6 +116,7 @@ export default function App() {
             <Route path="restaurant/reports"       element={<RestReports />} />
             <Route path="restaurant/commissions"   element={<RestCommissions />} />
             <Route path="restaurant/online-orders" element={<RestOnlineOrders />} />
+            <Route path="restaurant/messages"      element={<RestMessages />} />
           </Route>
 
           {/* Fallback */}

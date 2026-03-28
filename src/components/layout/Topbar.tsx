@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { useT } from '@/i18n'
 import { Avatar } from '@/components/ui'
 import { NotifPanel } from '@/components/ui/NotifPanel'
+import { useNavigate } from 'react-router-dom'
 
 const PORTAL_LABELS: Record<string, { ar: string; en: string; icon: string }> = {
   admin:      { ar: 'الإدارة',      en: 'Admin',       icon: '🛡️' },
@@ -13,10 +14,16 @@ const PORTAL_LABELS: Record<string, { ar: string; en: string; icon: string }> = 
 
 export function Topbar() {
   const { user, logout } = useAuth()
-  const { theme, lang, toggleTheme, setLang, unreadCount, toggleSidebar } = useAppStore()
+  const { theme, lang, toggleTheme, setLang, unreadCount, getUnreadForRecipient, toggleSidebar } = useAppStore()
   const t = useT(lang)
+  const navigate = useNavigate()
   const [showNotifs, setShowNotifs] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
+
+  // Resolve which recipient ID to use for unread messages
+  const msgRecipientId = user?.portal === 'admin' ? 'admin' : user?.portal === 'market' ? 'c1' : 'c2'
+  const unreadMessages = getUnreadForRecipient(msgRecipientId)
+  const msgPath = user?.portal === 'admin' ? '/app/admin/messages' : user?.portal === 'market' ? '/app/market/messages' : '/app/restaurant/messages'
 
   const portal = user?.portal ?? 'admin'
   const portalInfo = PORTAL_LABELS[portal]
@@ -62,6 +69,18 @@ export function Topbar() {
         >
           {theme === 'dark' ? '☀️' : '🌙'}
         </button>
+
+        {/* Messages button */}
+        <div style={{ position: 'relative' }}>
+          <button className="topbar-icon-btn" onClick={() => navigate(msgPath)} title={lang === 'ar' ? 'الرسائل' : 'Messages'}>
+            💬
+            {unreadMessages > 0 && (
+              <span className="notif-badge" style={{ background: 'var(--danger)' }}>
+                {unreadMessages > 9 ? '9+' : unreadMessages}
+              </span>
+            )}
+          </button>
+        </div>
 
         {/* Notifications */}
         <div style={{ position: 'relative' }}>

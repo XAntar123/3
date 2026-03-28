@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import type {
   CartItem, Product, PaymentMethod, Customer,
   KDSOrder, Order, Notification, NotifType,
-  CommissionRecord, CommissionPayment
+  CommissionRecord, CommissionPayment, SystemMessage, MessageType, MessagePriority
 } from '@/types'
 import type { Lang } from '@/i18n'
 import { MOCK_NOTIFICATIONS } from '@/data/mockData'
@@ -98,6 +98,15 @@ interface CommissionSlice {
   payCommissions: (payment: Omit<CommissionPayment, 'id' | 'createdAt'>) => void
 }
 
+// ─── Messaging Slice ──────────────────────────────────────────────────────────
+interface MessagingSlice {
+  systemMessages: SystemMessage[]
+  sendMessage: (msg: Omit<SystemMessage, 'id' | 'createdAt' | 'read'>) => void
+  markMessageRead: (id: string) => void
+  deleteMessage: (id: string) => void
+  getUnreadForRecipient: (recipientId: string) => number
+}
+
 // ─── UI Slice ─────────────────────────────────────────────────────────────────
 interface UISlice {
   theme: 'dark' | 'light'
@@ -113,7 +122,7 @@ interface UISlice {
 }
 
 // ─── Combined Store ───────────────────────────────────────────────────────────
-type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & UISlice
+type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & MessagingSlice & UISlice
 
 const TAX_RATE = 0.15
 
@@ -321,6 +330,31 @@ export const useAppStore = create<AppStore>()(
           ),
         })
       },
+
+      // ── Messaging ─────────────────────────────────────────────────────────
+      systemMessages: [
+        { id: 'msg1', fromId: 'admin', fromName: 'مدير النظام', toId: 'all',  subject: 'تحديث النظام v4.1', body: 'يسعدنا الإعلان عن تحديث النظام الجديد الذي يتضمن تحسينات كبيرة في الأداء وإضافة ميزات جديدة. يُرجى مراجعة التوثيق.', type: 'update',       priority: 'normal', read: false, createdAt: new Date(Date.now() - 2*3600000).toISOString() },
+        { id: 'msg2', fromId: 'admin', fromName: 'مدير النظام', toId: 'c1',   subject: 'تنبيه: اشتراككم ينتهي قريبًا', body: 'نودّ إعلامكم بأن اشتراك سوبر ماركت النور سينتهي خلال 7 أيام. يُرجى التجديد لتجنب الانقطاع.', type: 'alert',        priority: 'urgent', read: false, createdAt: new Date(Date.now() - 5*3600000).toISOString() },
+        { id: 'msg3', fromId: 'admin', fromName: 'مدير النظام', toId: 'c2',   subject: 'عرض ترقية الخطة', body: 'لدينا عرض خاص لترقية خطتكم إلى Enterprise بخصم 30%. تواصلوا معنا للاستفادة.', type: 'announcement', priority: 'normal', read: true,  readAt: new Date(Date.now() - 1*3600000).toISOString(), createdAt: new Date(Date.now() - 8*3600000).toISOString() },
+        { id: 'msg4', fromId: 'c1',   fromName: 'سوبر ماركت النور', toId: 'admin', subject: 'استفسار عن زيادة المستخدمين', body: 'نرغب في إضافة 3 مستخدمين إضافيين لفريق العمل. هل يمكن تعديل حدود المستخدمين في خطتنا الحالية؟', type: 'inquiry', priority: 'normal', read: false, createdAt: new Date(Date.now() - 3*3600000).toISOString() },
+        { id: 'msg5', fromId: 'c2',   fromName: 'مطعم البرج',      toId: 'admin', subject: 'مشكلة في طباعة الفواتير', body: 'نواجه مشكلة في طباعة الفواتير منذ الأمس. الطابعة متصلة ولكن الطباعة لا تعمل. يُرجى المساعدة.', type: 'inquiry', priority: 'urgent', read: true,  readAt: new Date(Date.now() - 30*60000).toISOString(), createdAt: new Date(Date.now() - 6*3600000).toISOString() },
+      ] as SystemMessage[],
+
+      sendMessage: (msg) => {
+        const full: SystemMessage = { ...msg, id: `msg${Date.now()}`, read: false, createdAt: new Date().toISOString() }
+        set({ systemMessages: [full, ...get().systemMessages] })
+      },
+
+      markMessageRead: (id) =>
+        set({ systemMessages: get().systemMessages.map(m => m.id === id ? { ...m, read: true, readAt: new Date().toISOString() } : m) }),
+
+      deleteMessage: (id) =>
+        set({ systemMessages: get().systemMessages.filter(m => m.id !== id) }),
+
+      getUnreadForRecipient: (recipientId) =>
+        get().systemMessages.filter(m =>
+          !m.read && (m.toId === recipientId || m.toId === 'all') && m.fromId !== recipientId
+        ).length,
     }),
     {
       name: 'nexaerp-store',
