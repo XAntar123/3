@@ -4,8 +4,9 @@ import type {
   CartItem, Product, PaymentMethod, Customer,
   KDSOrder, Order, Notification, NotifType,
   CommissionRecord, CommissionPayment, SystemMessage, MessageType, MessagePriority,
-  ScaleSettings, ScaleBrand
+  ScaleSettings, ScaleBrand, Employee
 } from '@/types'
+import { MOCK_EMPLOYEES } from '@/data/mockData'
 import type { Lang } from '@/i18n'
 import { MOCK_NOTIFICATIONS } from '@/data/mockData'
 
@@ -101,6 +102,14 @@ interface CommissionSlice {
   payCommissions: (payment: Omit<CommissionPayment, 'id' | 'createdAt'>) => void
 }
 
+// ─── Employee Slice ───────────────────────────────────────────────────────────
+interface EmployeeSlice {
+  employees: Employee[]
+  addEmployee:    (e: Employee) => void
+  updateEmployee: (id: string, patch: Partial<Employee>) => void
+  deleteEmployee: (id: string) => void
+}
+
 // ─── Scale Settings Slice ─────────────────────────────────────────────────────
 interface ScaleSlice {
   scaleSettings: Record<string, ScaleSettings>  // keyed by companyId
@@ -131,7 +140,7 @@ interface UISlice {
 }
 
 // ─── Combined Store ───────────────────────────────────────────────────────────
-type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & ScaleSlice & MessagingSlice & UISlice
+type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & EmployeeSlice & ScaleSlice & MessagingSlice & UISlice
 
 const TAX_RATE = 0.15
 
@@ -351,6 +360,18 @@ export const useAppStore = create<AppStore>()(
           ),
         })
       },
+
+      // ── Employees ─────────────────────────────────────────────────────────
+      employees: MOCK_EMPLOYEES,
+
+      addEmployee: (e) =>
+        set({ employees: [e, ...get().employees] }),
+
+      updateEmployee: (id, patch) =>
+        set({ employees: get().employees.map(e => e.id === id ? { ...e, ...patch } : e) }),
+
+      deleteEmployee: (id) =>
+        set({ employees: get().employees.filter(e => e.id !== id) }),
 
       // ── Scale Settings ────────────────────────────────────────────────────
       scaleSettings: {

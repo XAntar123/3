@@ -14,6 +14,7 @@ export interface User {
   portal: Portal
   avatar?: string
   company?: string
+  permissions?: string[]   // resolved at login from employee record or role defaults
 }
 
 export interface AuthState {
@@ -226,16 +227,35 @@ export interface Supplier {
 
 // ─── Employee ─────────────────────────────────────────────────────────────────
 export type EmployeeStatus = 'active' | 'on_leave' | 'terminated'
+export type SalaryType = 'monthly' | 'daily' | 'hourly'
+export type DocType = 'national_id' | 'passport' | 'residence' | 'contract' | 'certificate' | 'other'
+
+export interface EmployeeDocument {
+  id: string
+  name: string
+  type: DocType
+  uploadedAt: string
+}
 
 export interface Employee {
   id: string
+  companyId: string
+  userId?: string          // linked to auth user id (MOCK_USERS)
   name: string
-  role: string
-  department: string
-  salary: number
-  status: EmployeeStatus
-  joinedAt: string
   phone: string
+  email: string
+  address: string
+  jobTitle: string
+  department: string
+  role: UserRole
+  salary: number
+  salaryType: SalaryType
+  startDate: string
+  status: EmployeeStatus
+  permissions: string[]    // empty = use role defaults
+  documents: EmployeeDocument[]
+  notes?: string
+  createdAt: string
 }
 
 // ─── Reservation ──────────────────────────────────────────────────────────────

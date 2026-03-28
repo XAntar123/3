@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import type { User, Portal } from '@/types'
 import { MOCK_USERS } from '@/data/mockData'
+import { loadEmployeePermsFromStorage } from './permissions'
 
 interface AuthContextValue {
   user: User | null
@@ -61,6 +62,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!foundUser) return false
 
+    // Load permissions from employee record (or fall back to role defaults)
+    const permissions = loadEmployeePermsFromStorage(foundUser.id, foundUser.role)
+    const userWithPerms: User = { ...foundUser, permissions }
+
     // Simulate JWT token
     const simulatedToken = btoa(JSON.stringify({
       sub: foundUser.id,
@@ -72,14 +77,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }))
 
     const session: SessionData = {
-      user: foundUser,
+      user: userWithPerms,
       token: simulatedToken,
       expiresAt: Date.now() + SESSION_DURATION,
       portal: selectedPortal,
     }
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    setUser(foundUser)
+    setUser(userWithPerms)
     setToken(simulatedToken)
     setPortalState(selectedPortal)
     return true

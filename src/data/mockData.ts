@@ -1,7 +1,7 @@
 import type {
   User, Company, Product, Customer, Order, Table,
   MenuItem, Supplier, Employee, Reservation, Notification,
-  SalesData, PaymentBreakdown
+  SalesData, PaymentBreakdown, EmployeeDocument
 } from '@/types'
 
 // ─── Users ────────────────────────────────────────────────────────────────────
@@ -147,11 +147,95 @@ export const MOCK_SUPPLIERS: Supplier[] = [
 
 // ─── Employees ────────────────────────────────────────────────────────────────
 export const MOCK_EMPLOYEES: Employee[] = [
-  { id: 'e1', name: 'علي الكاشير', role: 'كاشير', department: 'المبيعات', salary: 4500, status: 'active', joinedAt: '2023-01-15', phone: '0551111111' },
-  { id: 'e2', name: 'فاطمة المستودع', role: 'أمين مستودع', department: 'المخزن', salary: 4000, status: 'active', joinedAt: '2023-03-01', phone: '0552222222' },
-  { id: 'e3', name: 'محمد الحارس', role: 'أمن', department: 'الأمن', salary: 3500, status: 'active', joinedAt: '2022-11-10', phone: '0553333333' },
-  { id: 'e4', name: 'نورة الخدمة', role: 'بائعة', department: 'المبيعات', salary: 4200, status: 'on_leave', joinedAt: '2024-02-01', phone: '0554444444' },
-  { id: 'e5', name: 'خالد التوصيل', role: 'سائق', department: 'التوصيل', salary: 3800, status: 'active', joinedAt: '2023-07-15', phone: '0555555555' },
+  // ── سوبر ماركت النور (c1)
+  {
+    id: 'e1', companyId: 'c1', userId: 'u4', name: 'محمد مالك النور', phone: '+966501234567',
+    email: 'owner@nour.com', address: 'الرياض، حي النخيل، شارع الأمير سلطان',
+    jobTitle: 'مالك الشركة', department: 'الإدارة', role: 'market_owner',
+    salary: 0, salaryType: 'monthly', startDate: '2020-01-01', status: 'active',
+    permissions: [],
+    documents: [{ id: 'd1', name: 'هوية وطنية', type: 'national_id', uploadedAt: '2020-01-01' } as EmployeeDocument],
+    createdAt: '2020-01-01',
+  },
+  {
+    id: 'e2', companyId: 'c1', userId: 'u5', name: 'فاطمة المديرة', phone: '+966509876543',
+    email: 'manager@nour.com', address: 'الرياض، حي الملقا',
+    jobTitle: 'مديرة الفرع', department: 'الإدارة', role: 'market_manager',
+    salary: 8000, salaryType: 'monthly', startDate: '2021-03-15', status: 'active',
+    permissions: [],
+    documents: [
+      { id: 'd2', name: 'هوية وطنية', type: 'national_id', uploadedAt: '2021-03-15' } as EmployeeDocument,
+      { id: 'd3', name: 'عقد العمل', type: 'contract', uploadedAt: '2021-03-15' } as EmployeeDocument,
+    ],
+    createdAt: '2021-03-15',
+  },
+  {
+    id: 'e3', companyId: 'c1', userId: 'u6', name: 'علي الكاشير', phone: '+966551234567',
+    email: 'cashier@nour.com', address: 'الرياض، حي الروضة',
+    jobTitle: 'كاشير', department: 'المبيعات', role: 'cashier',
+    salary: 3500, salaryType: 'monthly', startDate: '2022-06-01', status: 'active',
+    permissions: ['market.pos', 'market.customers'],
+    documents: [],
+    createdAt: '2022-06-01',
+  },
+  {
+    id: 'e4', companyId: 'c1', userId: undefined, name: 'نورة أمين المستودع', phone: '0554444444',
+    email: 'stock@nour.com', address: 'الرياض، حي الشفا',
+    jobTitle: 'أمينة مستودع', department: 'المخزن', role: 'market_manager',
+    salary: 4000, salaryType: 'monthly', startDate: '2023-03-01', status: 'active',
+    permissions: ['market.inventory', 'market.products', 'market.expiry', 'market.suppliers'],
+    documents: [],
+    createdAt: '2023-03-01',
+  },
+  {
+    id: 'e5', companyId: 'c1', userId: undefined, name: 'خالد السائق', phone: '0555555555',
+    email: '', address: 'الرياض، حي المروج',
+    jobTitle: 'سائق توصيل', department: 'التوصيل', role: 'cashier',
+    salary: 3800, salaryType: 'monthly', startDate: '2023-07-15', status: 'on_leave',
+    permissions: ['market.pos'],
+    documents: [{ id: 'd5', name: 'رخصة قيادة', type: 'certificate', uploadedAt: '2023-07-15' } as EmployeeDocument],
+    notes: 'في إجازة حتى نهاية الشهر',
+    createdAt: '2023-07-15',
+  },
+  // ── مطعم البرج (c2)
+  {
+    id: 'e6', companyId: 'c2', userId: 'u7', name: 'عمر مالك البرج', phone: '+966507654321',
+    email: 'owner@burj.com', address: 'جدة، حي الزهراء',
+    jobTitle: 'مالك المطعم', department: 'الإدارة', role: 'rest_owner',
+    salary: 0, salaryType: 'monthly', startDate: '2021-01-01', status: 'active',
+    permissions: [],
+    documents: [{ id: 'd6', name: 'هوية وطنية', type: 'national_id', uploadedAt: '2021-01-01' } as EmployeeDocument],
+    createdAt: '2021-01-01',
+  },
+  {
+    id: 'e7', companyId: 'c2', userId: 'u8', name: 'ليلى النادلة', phone: '+966561234567',
+    email: 'waiter@burj.com', address: 'جدة، حي الروضة',
+    jobTitle: 'نادلة', department: 'الخدمة', role: 'waiter',
+    salary: 3200, salaryType: 'monthly', startDate: '2022-04-10', status: 'active',
+    permissions: ['rest.waiter', 'rest.tables', 'rest.reservations'],
+    documents: [],
+    createdAt: '2022-04-10',
+  },
+  {
+    id: 'e8', companyId: 'c2', userId: 'u9', name: 'حسن الطباخ', phone: '+966571234567',
+    email: 'chef@burj.com', address: 'جدة، حي الصفا',
+    jobTitle: 'شيف رئيسي', department: 'المطبخ', role: 'chef',
+    salary: 6000, salaryType: 'monthly', startDate: '2021-06-01', status: 'active',
+    permissions: ['rest.kds'],
+    documents: [
+      { id: 'd8', name: 'شهادة خبرة مطبخ', type: 'certificate', uploadedAt: '2021-06-01' } as EmployeeDocument,
+    ],
+    createdAt: '2021-06-01',
+  },
+  {
+    id: 'e9', companyId: 'c2', userId: 'u10', name: 'ياسر السائق', phone: '+966581234567',
+    email: 'driver@burj.com', address: 'جدة، حي البساتين',
+    jobTitle: 'سائق توصيل', department: 'التوصيل', role: 'driver',
+    salary: 3000, salaryType: 'monthly', startDate: '2023-01-01', status: 'active',
+    permissions: ['rest.delivery'],
+    documents: [{ id: 'd9', name: 'رخصة قيادة', type: 'certificate', uploadedAt: '2023-01-01' } as EmployeeDocument],
+    createdAt: '2023-01-01',
+  },
 ]
 
 // ─── Reservations ─────────────────────────────────────────────────────────────
