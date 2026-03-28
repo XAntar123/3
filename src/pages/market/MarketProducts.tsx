@@ -4,6 +4,8 @@ import { SectionHeader, SearchBar, Btn, Card, Chip } from '@/components/ui'
 import { MOCK_PRODUCTS } from '@/data/mockData'
 import type { Product, ProductCategory, WeightUnit } from '@/types'
 
+const COMPANY_ID = 'c1'
+
 const CATEGORIES = ['all', 'dairy', 'bakery', 'meat', 'vegetables', 'fruits', 'beverages', 'snacks', 'cleaning', 'personal_care', 'frozen', 'electronics']
 
 const CAT_LABELS: Record<string, { ar: string; en: string }> = {
@@ -37,6 +39,9 @@ interface ProductForm {
   soldByWeight: boolean; weightUnit: WeightUnit; pricePerKg: string; scalePlu: string
   // Electronic
   isElectronic: boolean; requiresImei: boolean
+  // Currency & Tax
+  currencyId: string
+  taxIds: string[]
 }
 
 const EMPTY_FORM: ProductForm = {
@@ -45,6 +50,7 @@ const EMPTY_FORM: ProductForm = {
   supplier: '', expiryDate: '',
   soldByWeight: false, weightUnit: 'kg', pricePerKg: '', scalePlu: '',
   isElectronic: false, requiresImei: false,
+  currencyId: '', taxIds: [],
 }
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -62,8 +68,9 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 }
 
 export function MarketProducts() {
-  const { lang } = useAppStore()
+  const { lang, companySettings } = useAppStore()
   const ar = lang === 'ar'
+  const cs = companySettings[COMPANY_ID]
   const [products, setProducts] = useState(MOCK_PRODUCTS)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
@@ -92,6 +99,7 @@ export function MarketProducts() {
       soldByWeight: p.soldByWeight ?? false, weightUnit: p.weightUnit ?? 'kg',
       pricePerKg: p.pricePerKg ? String(p.pricePerKg) : '', scalePlu: p.scalePlu ?? '',
       isElectronic: p.isElectronic ?? false, requiresImei: p.requiresImei ?? false,
+      currencyId: p.currencyId ?? '', taxIds: p.taxIds ?? [],
     })
     setEditId(p.id)
     setModal('edit')
@@ -115,6 +123,8 @@ export function MarketProducts() {
       scalePlu: form.soldByWeight && form.scalePlu ? form.scalePlu : undefined,
       isElectronic: form.isElectronic,
       requiresImei: form.isElectronic ? form.requiresImei : undefined,
+      currencyId: form.currencyId || undefined,
+      taxIds: form.taxIds.length > 0 ? form.taxIds : undefined,
     }
     if (editId) {
       setProducts(ps => ps.map(p => p.id === editId ? product : p))
@@ -176,9 +186,13 @@ export function MarketProducts() {
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <span style={{ fontFamily: 'monospace', color: 'var(--accent)', fontWeight: 700 }}>
-                {p.soldByWeight
-                  ? `${(p.pricePerKg ?? p.price).toFixed(2)} SAR/${p.weightUnit ?? 'kg'}`
-                  : `${p.price.toFixed(2)} SAR`}
+                {(() => {
+                  const cur = p.currencyId ? companySettings[COMPANY_ID]?.currencies.find(c => c.id === p.currencyId) : null
+                  const sym = cur ? cur.symbol : 'SAR'
+                  return p.soldByWeight
+                    ? `${(p.pricePerKg ?? p.price).toFixed(2)} ${sym}/${p.weightUnit ?? 'kg'}`
+                    : `${p.price.toFixed(2)} ${sym}`
+                })()}
               </span>
               <span style={{ padding: '2px 8px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 600,
                 background: p.stock < 30 ? 'rgba(248,81,73,.15)' : 'rgba(63,185,80,.15)',
@@ -320,6 +334,69 @@ export function MarketProducts() {
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* ─ Currency & Tax ─ */}
+              {cs && (
+                <>
+                  <div style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--warning)', borderBottom: '1px solid var(--border)', paddingBottom: 6, marginTop: 4 }}>
+                    💱 {ar ? 'العملة والضريبة' : 'Currency & Tax'}
+                  </div>
+
+                  {/* Currency */}
+                  <div>
+                    <label className="form-label">
+                      {ar ? 'عملة المنتج' : 'Product Currency'}
+                      <span style={{ color: 'var(--muted)', fontWeight: 400, marginInlineStart: 6, fontSize: '0.72rem' }}>
+                        ({ar ? 'افتراضي: عملة الشركة الأساسية' : 'default: company base currency'})
+                      </span>
+                    </label>
+                    <select className="form-input" value={f.currencyId} onChange={e => set({ currencyId: e.target.value })}>
+                      <option value="">{ar ? '— عملة الشركة الأساسية —' : '— Company base currency —'}</option>
+                      {cs.currencies.filter(c => !c.isBase).map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.symbol} {ar ? c.nameAr : c.nameEn} ({c.code}) — 1 {c.code} = {c.rateToBase} {cs.currencies.find(x => x.isBase)?.code ?? 'SAR'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Tax override */}
+                  {cs.taxes.length > 0 && (
+                    <div>
+                      <label className="form-label">
+                        {ar ? 'الضرائب المطبقة على هذا المنتج' : 'Taxes applied to this product'}
+                        <span style={{ color: 'var(--muted)', fontWeight: 400, marginInlineStart: 6, fontSize: '0.72rem' }}>
+                          ({ar ? 'اتركها فارغة لتطبيق الضرائب العامة' : 'leave empty to use company-wide taxes'})
+                        </span>
+                      </label>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {cs.taxes.map(tax => {
+                          const checked = f.taxIds.includes(tax.id)
+                          return (
+                            <label key={tax.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px',
+                              borderRadius: 'var(--r-sm)', cursor: 'pointer',
+                              background: checked ? 'var(--warning)12' : 'var(--s2)',
+                              border: `1px solid ${checked ? 'var(--warning)50' : 'var(--border)'}` }}>
+                              <input type="checkbox" checked={checked}
+                                onChange={() => set({ taxIds: checked ? f.taxIds.filter(id => id !== tax.id) : [...f.taxIds, tax.id] })}
+                                style={{ accentColor: 'var(--warning)', width: 15, height: 15 }} />
+                              <span style={{ flex: 1, fontSize: '0.85rem', fontWeight: checked ? 700 : 400 }}>
+                                {ar ? tax.nameAr : tax.nameEn}
+                              </span>
+                              <span style={{ fontSize: '0.78rem', fontFamily: 'monospace', color: 'var(--warning)', fontWeight: 700 }}>
+                                {tax.rate}%
+                              </span>
+                              {!tax.enabled && (
+                                <span style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>({ar ? 'معطّلة' : 'disabled'})</span>
+                              )}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
 
             </div>
