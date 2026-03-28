@@ -46,6 +46,9 @@ export interface Company {
 export type ProductCategory =
   | 'beverages' | 'dairy' | 'bakery' | 'meat' | 'vegetables'
   | 'fruits' | 'snacks' | 'cleaning' | 'personal_care' | 'frozen'
+  | 'electronics'
+
+export type WeightUnit = 'kg' | 'g' | 'lb'
 
 export interface Product {
   id: string
@@ -60,6 +63,14 @@ export interface Product {
   image?: string
   expiryDate?: string
   supplier?: string
+  // Weight-sold products
+  soldByWeight?: boolean
+  weightUnit?: WeightUnit
+  pricePerKg?: number          // price per kg (used when soldByWeight=true)
+  scalePlu?: string            // PLU code encoded in scale barcode (5 digits)
+  // Electronics / IMEI tracking
+  isElectronic?: boolean
+  requiresImei?: boolean
 }
 
 // ─── Cart / POS ────────────────────────────────────────────────────────────────
@@ -67,6 +78,35 @@ export interface CartItem {
   product: Product
   qty: number
   discount: number
+  weightKg?: number    // set when product.soldByWeight = true
+  imei?: string        // set when product.requiresImei = true
+}
+
+// ─── Scale Settings ────────────────────────────────────────────────────────────
+export type ScaleBrand =
+  | 'standard' | 'dibal' | 'digi' | 'mettler' | 'bizerba' | 'cas' | 'ishida' | 'custom'
+
+export interface ScalePreset {
+  brand: ScaleBrand
+  label: string
+  prefix: string      // barcode prefix (e.g. '2')
+  pluStart: number    // index where PLU starts
+  pluLength: number   // digits reserved for PLU
+  weightStart: number // index where weight starts
+  weightLength: number
+  weightDivisor: number  // e.g. 1000 → raw=01250 means 1.250 kg
+}
+
+export interface ScaleSettings {
+  brand: ScaleBrand
+  // overrides for 'custom' brand
+  prefix: string
+  pluStart: number
+  pluLength: number
+  weightStart: number
+  weightLength: number
+  weightDivisor: number
+  enabled: boolean
 }
 
 export type PaymentMethod = 'cash' | 'card' | 'transfer' | 'credit'

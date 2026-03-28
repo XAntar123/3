@@ -3,7 +3,8 @@ import { persist } from 'zustand/middleware'
 import type {
   CartItem, Product, PaymentMethod, Customer,
   KDSOrder, Order, Notification, NotifType,
-  CommissionRecord, CommissionPayment, SystemMessage, MessageType, MessagePriority
+  CommissionRecord, CommissionPayment, SystemMessage, MessageType, MessagePriority,
+  ScaleSettings, ScaleBrand
 } from '@/types'
 import type { Lang } from '@/i18n'
 import { MOCK_NOTIFICATIONS } from '@/data/mockData'
@@ -17,7 +18,9 @@ interface CartSlice {
   paymentMethod: PaymentMethod
 
   addToCart: (product: Product) => void
+  addCartItemFull: (item: CartItem) => void   // for weight/IMEI items
   removeFromCart: (productId: string) => void
+  removeCartItemByKey: (key: string) => void  // key = product.id + weightKg/imei
   updateQty: (productId: string, qty: number) => void
   clearCart: () => void
   applyCoupon: (code: string, discount: number) => void
@@ -98,6 +101,12 @@ interface CommissionSlice {
   payCommissions: (payment: Omit<CommissionPayment, 'id' | 'createdAt'>) => void
 }
 
+// ─── Scale Settings Slice ─────────────────────────────────────────────────────
+interface ScaleSlice {
+  scaleSettings: Record<string, ScaleSettings>  // keyed by companyId
+  setScaleSettings: (companyId: string, s: ScaleSettings) => void
+}
+
 // ─── Messaging Slice ──────────────────────────────────────────────────────────
 interface MessagingSlice {
   systemMessages: SystemMessage[]
@@ -122,7 +131,7 @@ interface UISlice {
 }
 
 // ─── Combined Store ───────────────────────────────────────────────────────────
-type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & MessagingSlice & UISlice
+type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & ScaleSlice & MessagingSlice & UISlice
 
 const TAX_RATE = 0.15
 
@@ -138,6 +147,8 @@ export const useAppStore = create<AppStore>()(
 
       addToCart: (product) => {
         const items = get().cartItems
+        // Weight/IMEI products are never merged — always new line
+        if (product.soldByWeight || product.requiresImei) return
         const existing = items.find(i => i.product.id === product.id)
         if (existing) {
           set({ cartItems: items.map(i => i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i) })
@@ -146,8 +157,14 @@ export const useAppStore = create<AppStore>()(
         }
       },
 
+      addCartItemFull: (item) =>
+        set({ cartItems: [...get().cartItems, item] }),
+
       removeFromCart: (productId) =>
         set({ cartItems: get().cartItems.filter(i => i.product.id !== productId) }),
+
+      removeCartItemByKey: (key) =>
+        set({ cartItems: get().cartItems.filter((_, idx) => String(idx) !== key) }),
 
       updateQty: (productId, qty) => {
         if (qty <= 0) { get().removeFromCart(productId); return }
@@ -161,7 +178,11 @@ export const useAppStore = create<AppStore>()(
       setCustomer: (customer) => set({ selectedCustomer: customer }),
       setPaymentMethod: (method) => set({ paymentMethod: method }),
 
-      getSubtotal: () => get().cartItems.reduce((sum, i) => sum + i.product.price * i.qty, 0),
+      getSubtotal: () => get().cartItems.reduce((sum, i) => {
+        if (i.weightKg !== undefined && i.product.pricePerKg !== undefined)
+          return sum + i.product.pricePerKg * i.weightKg
+        return sum + i.product.price * i.qty
+      }, 0),
 
       getDiscount: () => {
         const sub = get().getSubtotal()
@@ -330,6 +351,29 @@ export const useAppStore = create<AppStore>()(
           ),
         })
       },
+
+      // ── Scale Settings ────────────────────────────────────────────────────
+      scaleSettings: {
+        'c1': {
+          brand: 'standard' as ScaleBrand,
+          prefix: '2',
+          pluStart: 1, pluLength: 5,
+          weightStart: 7, weightLength: 5,
+          weightDivisor: 1000,
+          enabled: true,
+        },
+        'c2': {
+          brand: 'standard' as ScaleBrand,
+          prefix: '2',
+          pluStart: 1, pluLength: 5,
+          weightStart: 7, weightLength: 5,
+          weightDivisor: 1000,
+          enabled: false,
+        },
+      } as Record<string, ScaleSettings>,
+
+      setScaleSettings: (companyId, s) =>
+        set({ scaleSettings: { ...get().scaleSettings, [companyId]: s } }),
 
       // ── Messaging ─────────────────────────────────────────────────────────
       systemMessages: [

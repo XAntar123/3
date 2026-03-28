@@ -30,6 +30,7 @@ import { MarketExpiry }     from '@/pages/market/MarketExpiry'
 import { MarketReports }       from '@/pages/market/MarketReports'
 import { MarketCommissions }   from '@/pages/market/MarketCommissions'
 import { MarketOnlineOrders }  from '@/pages/market/MarketOnlineOrders'
+import { MarketSettings }      from '@/pages/market/MarketSettings'
 
 // Restaurant
 import { RestDashboard }    from '@/pages/rest/RestDashboard'
@@ -103,6 +104,7 @@ export default function App() {
             <Route path="market/commissions"       element={<MarketCommissions />} />
             <Route path="market/online-orders"     element={<MarketOnlineOrders />} />
             <Route path="market/messages"          element={<MarketMessages />} />
+            <Route path="market/settings"          element={<MarketSettings />} />
 
             {/* Restaurant */}
             <Route path="restaurant"               element={<RestDashboard />} />

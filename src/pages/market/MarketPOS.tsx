@@ -4,7 +4,18 @@ import { useAuth } from '@/auth/AuthContext'
 import { useT } from '@/i18n'
 import { Btn, SearchBar, Chip, Badge, Modal } from '@/components/ui'
 import { MOCK_PRODUCTS, MOCK_CUSTOMERS, COUPONS } from '@/data/mockData'
-import type { Product, Customer, PaymentMethod } from '@/types'
+import type { Product, Customer, PaymentMethod, ScaleSettings } from '@/types'
+
+// ── Scale barcode parser ──────────────────────────────────────────────────────
+function parseScaleBarcode(barcode: string, s: ScaleSettings): { plu: string; weightKg: number } | null {
+  if (!s.enabled || barcode.length < 12) return null
+  if (!barcode.startsWith(s.prefix)) return null
+  const plu       = barcode.substring(s.pluStart, s.pluStart + s.pluLength)
+  const weightRaw = barcode.substring(s.weightStart, s.weightStart + s.weightLength)
+  if (!/^\d+$/.test(weightRaw)) return null
+  const weightKg  = parseInt(weightRaw, 10) / s.weightDivisor
+  return { plu, weightKg }
+}
 
 const CATEGORIES = ['all', 'dairy', 'bakery', 'meat', 'vegetables', 'fruits', 'beverages', 'snacks', 'cleaning', 'personal_care', 'frozen']
 
@@ -30,14 +41,17 @@ const PAYMENT_LABELS: Record<PaymentMethod, { ar: string; en: string }> = {
 }
 
 export function MarketPOS() {
-  const { lang, cartItems, addToCart, updateQty, clearCart,
+  const { lang, cartItems, addToCart, addCartItemFull, removeCartItemByKey, updateQty, clearCart,
     couponCode, couponDiscount, applyCoupon, removeCoupon,
     selectedCustomer, setCustomer, paymentMethod, setPaymentMethod,
     getSubtotal, getDiscount, getTax, getTotal,
     heldTransactions, holdTransaction, recallTransaction, removeHeld,
-    addSale, addToast, commissionSettings, addCommissionRecord } = useAppStore()
+    addSale, addToast, commissionSettings, addCommissionRecord,
+    scaleSettings } = useAppStore()
   const { user } = useAuth()
   const t = useT(lang)
+
+  const scale = scaleSettings['c1']
 
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
@@ -63,14 +77,67 @@ export function MarketPOS() {
   // Pinned favorites (first 6 products by default)
   const [pinnedIds, setPinnedIds] = useState<string[]>(MOCK_PRODUCTS.slice(0, 6).map(p => p.id))
 
+  // IMEI dialog
+  const [imeiPending, setImeiPending] = useState<Product | null>(null)
+  const [imeiInput, setImeiInput] = useState('')
+
+  // Weight dialog
+  const [weightPending, setWeightPending] = useState<{ product: Product; detectedKg?: number } | null>(null)
+  const [weightInput, setWeightInput] = useState('')
+
   const splitTotal = Object.values(splitAmounts).reduce((s, v) => s + (parseFloat(v) || 0), 0)
   const splitRemaining = getTotal() - splitTotal
+
+  // Detect scale barcode when search changes
+  const scaleParsed = scale ? parseScaleBarcode(search.trim(), scale) : null
+  const scaleProduct = scaleParsed
+    ? MOCK_PRODUCTS.find(p => p.soldByWeight && p.scalePlu === scaleParsed.plu)
+    : null
 
   const filteredProducts = MOCK_PRODUCTS.filter(p => {
     const matchSearch = p.nameAr.includes(search) || p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode.includes(search)
     const matchCat = category === 'all' || p.category === category
     return matchSearch && matchCat
   })
+
+  // Handle clicking a product card (or barcode scan result)
+  function handleProductClick(p: Product, detectedWeightKg?: number) {
+    if (p.soldByWeight) {
+      setWeightPending({ product: p, detectedKg: detectedWeightKg })
+      setWeightInput(detectedWeightKg !== undefined ? String(detectedWeightKg) : '')
+    } else if (p.requiresImei) {
+      setImeiPending(p)
+      setImeiInput('')
+    } else {
+      addToCart(p)
+    }
+  }
+
+  function confirmWeight() {
+    if (!weightPending) return
+    const kg = parseFloat(weightInput)
+    if (!kg || kg <= 0) return
+    const p = weightPending.product
+    addCartItemFull({ product: p, qty: 1, discount: 0, weightKg: kg })
+    setWeightPending(null)
+    setWeightInput('')
+    setSearch('')
+  }
+
+  function confirmImei() {
+    if (!imeiPending || !imeiInput.trim()) return
+    addCartItemFull({ product: imeiPending, qty: 1, discount: 0, imei: imeiInput.trim() })
+    setImeiPending(null)
+    setImeiInput('')
+  }
+
+  // Auto-trigger weight dialog when scale barcode is fully scanned
+  React.useEffect(() => {
+    if (scaleProduct && scaleParsed) {
+      handleProductClick(scaleProduct, scaleParsed.weightKg)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search])
 
   const customerResults = customerSearch
     ? MOCK_CUSTOMERS.filter(c => c.name.includes(customerSearch) || c.phone.includes(customerSearch))
@@ -177,7 +244,7 @@ export function MarketPOS() {
             const p = MOCK_PRODUCTS.find(x => x.id === id)
             if (!p) return null
             return (
-              <button key={id} onClick={() => addToCart(p)} onContextMenu={e => { e.preventDefault(); togglePin(id) }}
+              <button key={id} onClick={() => handleProductClick(p)} onContextMenu={e => { e.preventDefault(); togglePin(id) }}
                 style={{ flexShrink: 0, padding: '5px 10px', background: 'var(--accent-bg)', border: '1px solid var(--accent)', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--accent)', fontFamily: 'Cairo, sans-serif', fontWeight: 600, whiteSpace: 'nowrap' }}>
                 ⭐ {lang === 'ar' ? p.nameAr : p.name} <span className="mono">{p.price.toFixed(0)}</span>
               </button>
@@ -202,20 +269,25 @@ export function MarketPOS() {
             <div
               key={p.id}
               className="product-card"
-              onClick={() => addToCart(p)}
+              onClick={() => handleProductClick(p)}
               onContextMenu={e => { e.preventDefault(); togglePin(p.id) }}
               style={{ position: 'relative' }}
             >
               {pinnedIds.includes(p.id) && <span style={{ position: 'absolute', top: 4, insetInlineEnd: 4, fontSize: '0.6rem' }}>⭐</span>}
+              {p.soldByWeight && <span style={{ position: 'absolute', top: 4, insetInlineStart: 4, fontSize: '0.6rem', background: 'var(--info)', color: '#fff', borderRadius: 99, padding: '0 4px' }}>⚖️</span>}
+              {p.requiresImei && <span style={{ position: 'absolute', top: 4, insetInlineStart: 4, fontSize: '0.6rem', background: 'var(--accent)', color: '#fff', borderRadius: 99, padding: '0 4px' }}>📱</span>}
               <div style={{ fontSize: '1.6rem', textAlign: 'center', marginBottom: 4 }}>
-                {p.category === 'dairy' ? '🥛' : p.category === 'bakery' ? '🍞' : p.category === 'meat' ? '🥩' : p.category === 'beverages' ? '🥤' : p.category === 'fruits' ? '🍎' : p.category === 'vegetables' ? '🥦' : p.category === 'snacks' ? '🍿' : p.category === 'frozen' ? '🧊' : p.category === 'cleaning' ? '🧹' : '🛒'}
+                {p.category === 'dairy' ? '🥛' : p.category === 'bakery' ? '🍞' : p.category === 'meat' ? '🥩' : p.category === 'beverages' ? '🥤' : p.category === 'fruits' ? '🍎' : p.category === 'vegetables' ? '🥦' : p.category === 'snacks' ? '🍿' : p.category === 'frozen' ? '🧊' : p.category === 'cleaning' ? '🧹' : p.category === 'electronics' ? '📱' : '🛒'}
               </div>
               <div className="product-name">{lang === 'ar' ? p.nameAr : p.name}</div>
-              <div className="product-price">{p.price.toFixed(2)}</div>
+              <div className="product-price">
+                {p.soldByWeight
+                  ? `${(p.pricePerKg ?? p.price).toFixed(2)}/${p.weightUnit ?? 'kg'}`
+                  : p.price.toFixed(2)}
+              </div>
               <div className="product-stock">
-                <span style={{ color: p.stock < 20 ? 'var(--danger)' : p.stock < 50 ? 'var(--warning)' : 'var(--success)' }}>
-                  ■
-                </span> {p.stock} {p.unit}
+                <span style={{ color: p.stock < 20 ? 'var(--danger)' : p.stock < 50 ? 'var(--warning)' : 'var(--success)' }}>■</span>
+                {' '}{p.stock} {p.soldByWeight ? (p.weightUnit ?? 'kg') : p.unit}
               </div>
             </div>
           ))}
@@ -261,17 +333,42 @@ export function MarketPOS() {
               <div style={{ fontSize: '0.85rem' }}>{lang === 'ar' ? 'السلة فارغة — انقر على منتج' : 'Cart is empty — click a product'}</div>
             </div>
           ) : (
-            cartItems.map(item => (
-              <div key={item.product.id} className="cart-item">
-                <div className="cart-item-name">{lang === 'ar' ? item.product.nameAr : item.product.name}</div>
-                <div className="cart-qty-control">
-                  <button className="cart-qty-btn" onClick={() => updateQty(item.product.id, item.qty - 1)}>−</button>
-                  <span className="mono" style={{ minWidth: 24, textAlign: 'center', fontWeight: 600 }}>{item.qty}</span>
-                  <button className="cart-qty-btn" onClick={() => updateQty(item.product.id, item.qty + 1)}>+</button>
+            cartItems.map((item, idx) => {
+              const lineTotal = item.weightKg !== undefined && item.product.pricePerKg !== undefined
+                ? item.product.pricePerKg * item.weightKg
+                : item.product.price * item.qty
+              const isWeightItem = item.weightKg !== undefined
+              const isImeiItem   = item.imei !== undefined
+              return (
+                <div key={`${item.product.id}-${idx}`} className="cart-item" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 2 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div className="cart-item-name" style={{ flex: 1 }}>{lang === 'ar' ? item.product.nameAr : item.product.name}</div>
+                    {isWeightItem ? (
+                      <button className="cart-qty-btn" onClick={() => removeCartItemByKey(String(idx))} style={{ color: 'var(--danger)' }}>✕</button>
+                    ) : isImeiItem ? (
+                      <button className="cart-qty-btn" onClick={() => removeCartItemByKey(String(idx))} style={{ color: 'var(--danger)' }}>✕</button>
+                    ) : (
+                      <div className="cart-qty-control">
+                        <button className="cart-qty-btn" onClick={() => updateQty(item.product.id, item.qty - 1)}>−</button>
+                        <span className="mono" style={{ minWidth: 24, textAlign: 'center', fontWeight: 600 }}>{item.qty}</span>
+                        <button className="cart-qty-btn" onClick={() => updateQty(item.product.id, item.qty + 1)}>+</button>
+                      </div>
+                    )}
+                    <div className="cart-item-price">{lineTotal.toFixed(2)}</div>
+                  </div>
+                  {isWeightItem && (
+                    <div style={{ fontSize: '0.7rem', color: 'var(--info)', paddingInlineStart: 2 }}>
+                      ⚖️ {item.weightKg?.toFixed(3)} {item.product.weightUnit ?? 'kg'} × {item.product.pricePerKg?.toFixed(2)} SAR
+                    </div>
+                  )}
+                  {isImeiItem && (
+                    <div style={{ fontSize: '0.7rem', color: 'var(--accent)', paddingInlineStart: 2, fontFamily: 'monospace' }}>
+                      📱 IMEI: {item.imei}
+                    </div>
+                  )}
                 </div>
-                <div className="cart-item-price">{(item.product.price * item.qty).toFixed(2)}</div>
-              </div>
-            ))
+              )
+            })
           )}
         </div>
 
@@ -558,6 +655,88 @@ export function MarketPOS() {
           </div>
         )}
       </Modal>
+
+      {/* ── Weight Input Dialog ── */}
+      {weightPending && (
+        <div className="modal-overlay" onClick={() => setWeightPending(null)}>
+          <div className="modal" style={{ maxWidth: 360 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">⚖️ {lang === 'ar' ? 'إدخال الوزن' : 'Enter Weight'}</h3>
+              <button className="modal-close" onClick={() => setWeightPending(null)}>✕</button>
+            </div>
+            <div className="modal-body">
+              <div style={{ fontWeight: 700, marginBottom: 12 }}>
+                {lang === 'ar' ? weightPending.product.nameAr : weightPending.product.name}
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 14 }}>
+                {lang === 'ar' ? 'السعر:' : 'Price:'} {(weightPending.product.pricePerKg ?? weightPending.product.price).toFixed(2)} SAR / {weightPending.product.weightUnit ?? 'kg'}
+              </div>
+              <label className="form-label">{lang === 'ar' ? `الوزن (${weightPending.product.weightUnit ?? 'kg'})` : `Weight (${weightPending.product.weightUnit ?? 'kg'})`}</label>
+              <input className="form-input" type="number" min="0.001" step="0.001" autoFocus
+                value={weightInput} onChange={e => setWeightInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && confirmWeight()}
+                placeholder={weightPending.detectedKg !== undefined ? `${weightPending.detectedKg} (من الميزان)` : '0.000'}
+                style={{ fontFamily: 'monospace', fontSize: '1.3rem', textAlign: 'center', letterSpacing: 2 }} />
+              {weightInput && parseFloat(weightInput) > 0 && weightPending.product.pricePerKg && (
+                <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--s2)', borderRadius: 'var(--r-sm)', textAlign: 'center' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{lang === 'ar' ? 'الإجمالي' : 'Total'}: </span>
+                  <span style={{ fontWeight: 800, color: 'var(--accent)', fontFamily: 'monospace', fontSize: '1.1rem' }}>
+                    {(weightPending.product.pricePerKg * parseFloat(weightInput)).toFixed(2)} SAR
+                  </span>
+                </div>
+              )}
+              {weightPending.detectedKg !== undefined && (
+                <div style={{ marginTop: 8, fontSize: '0.75rem', color: 'var(--info)', textAlign: 'center' }}>
+                  📡 {lang === 'ar' ? `تم قراءة الوزن من باركود الميزان: ${weightPending.detectedKg} ${weightPending.product.weightUnit ?? 'kg'}` : `Weight detected from scale barcode: ${weightPending.detectedKg} ${weightPending.product.weightUnit ?? 'kg'}`}
+                </div>
+              )}
+            </div>
+            <div className="modal-footer">
+              <Btn variant="outline" onClick={() => setWeightPending(null)}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</Btn>
+              <Btn onClick={confirmWeight} disabled={!weightInput || parseFloat(weightInput) <= 0}>
+                ✅ {lang === 'ar' ? 'إضافة للسلة' : 'Add to Cart'}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── IMEI Input Dialog ── */}
+      {imeiPending && (
+        <div className="modal-overlay" onClick={() => setImeiPending(null)}>
+          <div className="modal" style={{ maxWidth: 380 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">📱 {lang === 'ar' ? 'إدخال رقم IMEI' : 'Enter IMEI Number'}</h3>
+              <button className="modal-close" onClick={() => setImeiPending(null)}>✕</button>
+            </div>
+            <div className="modal-body">
+              <div style={{ fontWeight: 700, marginBottom: 6 }}>
+                {lang === 'ar' ? imeiPending.nameAr : imeiPending.name}
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 14 }}>
+                {lang === 'ar'
+                  ? 'يُرجى إدخال رقم IMEI الموجود على صندوق المنتج أو على الجهاز. يُستخدم لتسجيل الضمان.'
+                  : 'Enter the IMEI number found on the product box or device. Used for warranty registration.'}
+              </div>
+              <label className="form-label">IMEI *</label>
+              <input className="form-input" type="text" autoFocus maxLength={17}
+                value={imeiInput} onChange={e => setImeiInput(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                onKeyDown={e => e.key === 'Enter' && confirmImei()}
+                placeholder="123456789012345"
+                style={{ fontFamily: 'monospace', fontSize: '1.1rem', textAlign: 'center', letterSpacing: 2 }} />
+              <div style={{ marginTop: 6, fontSize: '0.72rem', color: 'var(--muted)' }}>
+                {lang === 'ar' ? 'اطبع *#06# على الجهاز لعرض رقم IMEI' : 'Dial *#06# on the device to show IMEI'}
+              </div>
+            </div>
+            <div className="modal-footer">
+              <Btn variant="outline" onClick={() => setImeiPending(null)}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</Btn>
+              <Btn onClick={confirmImei} disabled={imeiInput.length < 15}>
+                ✅ {lang === 'ar' ? 'إضافة للسلة' : 'Add to Cart'}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
