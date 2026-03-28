@@ -209,3 +209,30 @@ export interface Reservation {
   status: 'confirmed' | 'pending' | 'cancelled'
   notes?: string
 }
+
+// ─── Commission System ────────────────────────────────────────────────────────
+export interface CommissionRecord {
+  id: string
+  companyId: string
+  employeeId: string
+  employeeName: string
+  role: 'cashier' | 'waiter'
+  invoiceId: string
+  saleAmount: number
+  rate: number
+  commissionAmount: number
+  createdAt: string
+  paid: boolean
+}
+
+export interface CommissionPayment {
+  id: string
+  companyId: string
+  employeeId: string
+  employeeName: string
+  amount: number
+  method: 'cash' | 'transfer'
+  recordIds: string[]
+  note: string
+  createdAt: string
+}

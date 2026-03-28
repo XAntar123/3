@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { useAppStore } from '@/store/useAppStore'
+import { useAuth } from '@/auth/AuthContext'
 import { useT } from '@/i18n'
 import { Btn, SearchBar, Chip, Badge, Modal } from '@/components/ui'
 import { MOCK_PRODUCTS, MOCK_CUSTOMERS, COUPONS } from '@/data/mockData'
@@ -34,7 +35,8 @@ export function MarketPOS() {
     selectedCustomer, setCustomer, paymentMethod, setPaymentMethod,
     getSubtotal, getDiscount, getTax, getTotal,
     heldTransactions, holdTransaction, recallTransaction, removeHeld,
-    addSale, addToast } = useAppStore()
+    addSale, addToast, commissionSettings, addCommissionRecord } = useAppStore()
+  const { user } = useAuth()
   const t = useT(lang)
 
   const [search, setSearch] = useState('')
@@ -87,8 +89,27 @@ export function MarketPOS() {
 
   function handleCheckout() {
     if (cartItems.length === 0) return
-    const invoice = { id: `INV-${Date.now()}`, items: [...cartItems], total: getTotal(), customer: selectedCustomer ?? undefined }
-    addSale(getTotal())
+    const invoiceId = `INV-${Date.now()}`
+    const total = getTotal()
+    const invoice = { id: invoiceId, items: [...cartItems], total, customer: selectedCustomer ?? undefined }
+    addSale(total)
+    // Record commission if enabled
+    const cfg = commissionSettings['c1']
+    if (cfg?.enabled && user) {
+      addCommissionRecord({
+        id: `cr${Date.now()}`,
+        companyId: 'c1',
+        employeeId: user.id,
+        employeeName: user.name,
+        role: 'cashier',
+        invoiceId,
+        saleAmount: total,
+        rate: cfg.rate,
+        commissionAmount: parseFloat((total * cfg.rate / 100).toFixed(2)),
+        createdAt: new Date().toISOString(),
+        paid: false,
+      })
+    }
     setLastInvoice(invoice)
     setShowInvoice(true)
   }

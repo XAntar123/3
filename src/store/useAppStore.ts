@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type {
   CartItem, Product, PaymentMethod, Customer,
-  KDSOrder, Order, Notification, NotifType
+  KDSOrder, Order, Notification, NotifType,
+  CommissionRecord, CommissionPayment
 } from '@/types'
 import type { Lang } from '@/i18n'
 import { MOCK_NOTIFICATIONS } from '@/data/mockData'
@@ -86,6 +87,17 @@ interface SalesSlice {
   removeHeld: (id: string) => void
 }
 
+// ─── Commission Slice ─────────────────────────────────────────────────────────
+interface CommissionSlice {
+  commissionSettings: Record<string, { enabled: boolean; rate: number }>
+  commissionRecords: CommissionRecord[]
+  commissionPayments: CommissionPayment[]
+
+  setCommissionSettings: (companyId: string, s: { enabled: boolean; rate: number }) => void
+  addCommissionRecord: (r: CommissionRecord) => void
+  payCommissions: (payment: Omit<CommissionPayment, 'id' | 'createdAt'>) => void
+}
+
 // ─── UI Slice ─────────────────────────────────────────────────────────────────
 interface UISlice {
   theme: 'dark' | 'light'
@@ -101,7 +113,7 @@ interface UISlice {
 }
 
 // ─── Combined Store ───────────────────────────────────────────────────────────
-type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & UISlice
+type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & UISlice
 
 const TAX_RATE = 0.15
 
@@ -276,6 +288,39 @@ export const useAppStore = create<AppStore>()(
 
       removeHeld: (id) =>
         set({ heldTransactions: get().heldTransactions.filter(h => h.id !== id) }),
+
+      // ── Commissions ───────────────────────────────────────────────────────
+      commissionSettings: {
+        'c1': { enabled: true,  rate: 2.5 },
+        'c2': { enabled: true,  rate: 3.0 },
+        'c3': { enabled: false, rate: 2.0 },
+      },
+      commissionRecords: [
+        { id: 'cr1', companyId: 'c1', employeeId: 'u6', employeeName: 'علي الكاشير',   role: 'cashier', invoiceId: 'INV-1001', saleAmount: 248, rate: 2.5, commissionAmount: 6.20,  createdAt: new Date(Date.now() - 2*3600000).toISOString(), paid: false },
+        { id: 'cr2', companyId: 'c1', employeeId: 'u6', employeeName: 'علي الكاشير',   role: 'cashier', invoiceId: 'INV-1002', saleAmount: 185, rate: 2.5, commissionAmount: 4.63,  createdAt: new Date(Date.now() - 4*3600000).toISOString(), paid: false },
+        { id: 'cr3', companyId: 'c1', employeeId: 'u5', employeeName: 'فاطمة المديرة', role: 'cashier', invoiceId: 'INV-1003', saleAmount: 412, rate: 2.5, commissionAmount: 10.30, createdAt: new Date(Date.now() - 6*3600000).toISOString(), paid: true  },
+        { id: 'cr4', companyId: 'c2', employeeId: 'u8', employeeName: 'ليلى النادلة',  role: 'waiter',  invoiceId: 'ord1',     saleAmount: 70,  rate: 3.0, commissionAmount: 2.10,  createdAt: new Date(Date.now() - 1*3600000).toISOString(), paid: false },
+        { id: 'cr5', companyId: 'c2', employeeId: 'u8', employeeName: 'ليلى النادلة',  role: 'waiter',  invoiceId: 'ord2',     saleAmount: 119, rate: 3.0, commissionAmount: 3.57,  createdAt: new Date(Date.now() - 3*3600000).toISOString(), paid: false },
+      ] as CommissionRecord[],
+      commissionPayments: [
+        { id: 'cp1', companyId: 'c1', employeeId: 'u5', employeeName: 'فاطمة المديرة', amount: 10.30, method: 'cash',     recordIds: ['cr3'], note: 'تسوية نهاية وردية', createdAt: new Date(Date.now() - 1*86400000).toISOString() },
+      ] as CommissionPayment[],
+
+      setCommissionSettings: (companyId, s) =>
+        set({ commissionSettings: { ...get().commissionSettings, [companyId]: s } }),
+
+      addCommissionRecord: (r) =>
+        set({ commissionRecords: [r, ...get().commissionRecords] }),
+
+      payCommissions: (payment) => {
+        const full: CommissionPayment = { ...payment, id: `cp${Date.now()}`, createdAt: new Date().toISOString() }
+        set({
+          commissionPayments: [full, ...get().commissionPayments],
+          commissionRecords: get().commissionRecords.map(r =>
+            payment.recordIds.includes(r.id) ? { ...r, paid: true } : r
+          ),
+        })
+      },
     }),
     {
       name: 'nexaerp-store',

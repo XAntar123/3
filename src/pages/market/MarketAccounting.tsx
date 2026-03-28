@@ -3,6 +3,8 @@ import { useAppStore } from '@/store/useAppStore'
 import { Card, StatCard, SectionHeader, Btn } from '@/components/ui'
 import { WEEKLY_SALES } from '@/data/mockData'
 
+const COMPANY_ID = 'c1'
+
 const TRANSACTIONS = [
   { id: 't1', date: '2025-01-14', type: 'income', desc: 'مبيعات يومية', amount: 12500, balance: 87400 },
   { id: 't2', date: '2025-01-14', type: 'expense', desc: 'مشتريات موردين', amount: -4200, balance: 74900 },
@@ -14,8 +16,9 @@ const TRANSACTIONS = [
 ]
 
 export function MarketAccounting() {
-  const { lang } = useAppStore()
+  const { lang, commissionPayments } = useAppStore()
   const [filterType, setFilterType] = useState('all')
+  const myCommPayments = commissionPayments.filter(p => p.companyId === COMPANY_ID)
 
   const totalIncome = WEEKLY_SALES.reduce((s, d) => s + d.value, 0)
   const totalExpenses = 18700
@@ -92,6 +95,36 @@ export function MarketAccounting() {
           </table>
         </div>
       </Card>
+
+      {/* Commission Payments Section */}
+      {myCommPayments.length > 0 && (
+        <Card title={`💰 ${lang === 'ar' ? 'مدفوعات العمولات' : 'Commission Payments'}`} style={{ marginTop: 20 }}>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{lang === 'ar' ? 'التاريخ' : 'Date'}</th>
+                  <th>{lang === 'ar' ? 'الموظف' : 'Employee'}</th>
+                  <th>{lang === 'ar' ? 'المبلغ' : 'Amount'}</th>
+                  <th>{lang === 'ar' ? 'الطريقة' : 'Method'}</th>
+                  <th>{lang === 'ar' ? 'ملاحظة' : 'Note'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {myCommPayments.map(p => (
+                  <tr key={p.id}>
+                    <td style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{new Date(p.createdAt).toLocaleDateString('ar-SA')}</td>
+                    <td style={{ fontWeight: 600 }}>{p.employeeName}</td>
+                    <td className="mono" style={{ color: 'var(--danger)', fontWeight: 700 }}>-{p.amount.toFixed(2)}</td>
+                    <td><span className={`badge ${p.method === 'cash' ? 'badge-success' : 'badge-info'}`}>{p.method === 'cash' ? (lang === 'ar' ? '💵 نقداً' : '💵 Cash') : (lang === 'ar' ? '📲 تحويل' : '📲 Transfer')}</span></td>
+                    <td style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{p.note || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </div>
   )
 }

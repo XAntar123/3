@@ -9,12 +9,13 @@ import { PortalPage }   from '@/pages/PortalPage'
 import { LoginPage }    from '@/pages/LoginPage'
 
 // Admin
-import { AdminDashboard }  from '@/pages/admin/AdminDashboard'
-import { AdminCompanies }  from '@/pages/admin/AdminCompanies'
-import { AdminSubs }       from '@/pages/admin/AdminSubs'
-import { AdminUsers }      from '@/pages/admin/AdminUsers'
-import { AdminReports }    from '@/pages/admin/AdminReports'
-import { AdminSettings }   from '@/pages/admin/AdminSettings'
+import { AdminDashboard }    from '@/pages/admin/AdminDashboard'
+import { AdminCompanies }    from '@/pages/admin/AdminCompanies'
+import { AdminSubs }         from '@/pages/admin/AdminSubs'
+import { AdminUsers }        from '@/pages/admin/AdminUsers'
+import { AdminReports }      from '@/pages/admin/AdminReports'
+import { AdminSettings }     from '@/pages/admin/AdminSettings'
+import { AdminCommissions }  from '@/pages/admin/AdminCommissions'
 
 // Market
 import { MarketDashboard }  from '@/pages/market/MarketDashboard'
@@ -26,7 +27,8 @@ import { MarketAccounting } from '@/pages/market/MarketAccounting'
 import { MarketSuppliers }  from '@/pages/market/MarketSuppliers'
 import { MarketHR }         from '@/pages/market/MarketHR'
 import { MarketExpiry }     from '@/pages/market/MarketExpiry'
-import { MarketReports }    from '@/pages/market/MarketReports'
+import { MarketReports }       from '@/pages/market/MarketReports'
+import { MarketCommissions }   from '@/pages/market/MarketCommissions'
 
 // Restaurant
 import { RestDashboard }    from '@/pages/rest/RestDashboard'
@@ -37,7 +39,8 @@ import { RestMenu }         from '@/pages/rest/RestMenu'
 import { RestDelivery }     from '@/pages/rest/RestDelivery'
 import { RestReservations } from '@/pages/rest/RestReservations'
 import { RestHR }           from '@/pages/rest/RestHR'
-import { RestReports }      from '@/pages/rest/RestReports'
+import { RestReports }        from '@/pages/rest/RestReports'
+import { RestCommissions }    from '@/pages/rest/RestCommissions'
 
 function AppInit() {
   const { theme, lang } = useAppStore()
@@ -70,6 +73,7 @@ export default function App() {
             <Route path="admin/users"              element={<AdminUsers />} />
             <Route path="admin/reports"            element={<AdminReports />} />
             <Route path="admin/settings"           element={<AdminSettings />} />
+            <Route path="admin/commissions"        element={<AdminCommissions />} />
 
             {/* Market */}
             <Route path="market"                   element={<MarketDashboard />} />
@@ -82,6 +86,7 @@ export default function App() {
             <Route path="market/hr"                element={<MarketHR />} />
             <Route path="market/expiry"            element={<MarketExpiry />} />
             <Route path="market/reports"           element={<MarketReports />} />
+            <Route path="market/commissions"       element={<MarketCommissions />} />
 
             {/* Restaurant */}
             <Route path="restaurant"               element={<RestDashboard />} />
@@ -93,6 +98,7 @@ export default function App() {
             <Route path="restaurant/reservations"  element={<RestReservations />} />
             <Route path="restaurant/hr"            element={<RestHR />} />
             <Route path="restaurant/reports"       element={<RestReports />} />
+            <Route path="restaurant/commissions"   element={<RestCommissions />} />
           </Route>
 
           {/* Fallback */}
