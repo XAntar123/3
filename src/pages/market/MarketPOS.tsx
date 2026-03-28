@@ -51,6 +51,9 @@ export function MarketPOS() {
   const { user } = useAuth()
   const t = useT(lang)
 
+  // Mobile cart drawer
+  const [mobileCartOpen, setMobileCartOpen] = React.useState(false)
+
   const scale = scaleSettings['c1']
 
   const [search, setSearch] = useState('')
@@ -221,6 +224,8 @@ export function MarketPOS() {
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 16, height: 'calc(100vh - 90px)' }} className="pos-layout">
+      {/* Mobile: overlay behind cart drawer */}
+      <div className={`pos-cart-overlay${mobileCartOpen ? ' visible' : ''}`} onClick={() => setMobileCartOpen(false)} />
       {/* Products Panel */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
         {/* Filters */}
@@ -264,7 +269,7 @@ export function MarketPOS() {
           gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
           gap: 10,
           alignContent: 'start',
-        }}>
+        }} className="pos-products-grid">
           {filteredProducts.map(p => (
             <div
               key={p.id}
@@ -294,8 +299,24 @@ export function MarketPOS() {
         </div>
       </div>
 
+      {/* Mobile cart bar — shows only on mobile */}
+      <div
+        className={`pos-cart-bar${cartItems.length === 0 ? ' empty' : ''}`}
+        onClick={() => setMobileCartOpen(true)}
+      >
+        <div className="pos-cart-bar-count">
+          🛒 <span>{cartItems.length}</span>
+        </div>
+        <div className="pos-cart-bar-total">
+          {cartItems.length > 0 ? `${total.toFixed(2)} SAR` : (lang === 'ar' ? 'السلة فارغة' : 'Cart empty')}
+        </div>
+        <div className="pos-cart-bar-action">
+          {lang === 'ar' ? 'السلة ▲' : 'Cart ▲'}
+        </div>
+      </div>
+
       {/* Cart Panel */}
-      <div style={{
+      <div className={`pos-cart-panel${mobileCartOpen ? ' open' : ''}`} style={{
         background: 'var(--s2)',
         border: '1px solid var(--border)',
         borderRadius: 'var(--r-md)',
@@ -303,6 +324,8 @@ export function MarketPOS() {
         flexDirection: 'column',
         overflow: 'hidden',
       }}>
+        {/* Drag handle — mobile only */}
+        <div className="pos-cart-handle" onClick={() => setMobileCartOpen(false)} />
         {/* Cart header */}
         <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--s3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontWeight: 700 }}>🛒 {t('cart')} ({cartItems.length})</span>

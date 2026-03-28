@@ -5,6 +5,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { Topbar } from './Topbar'
 import { Sidebar } from './Sidebar'
 import { ToastContainer } from '@/components/ui/Toast'
+import { MobileBottomNav } from './MobileBottomNav'
 
 const SHORTCUTS = [
   { key: 'F1', label: { ar: 'نقطة البيع',    en: 'POS' } },
@@ -53,10 +54,12 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <MobileBottomNav />
       <ToastContainer />
 
-      {/* Keyboard shortcut hint */}
+      {/* Keyboard shortcut hint — desktop only */}
       <button onClick={() => setShowHelp(h => !h)} title={lang === 'ar' ? 'اختصارات لوحة المفاتيح (؟)' : 'Keyboard shortcuts (?)'}
+        className="hide-mobile"
         style={{ position: 'fixed', bottom: 20, insetInlineEnd: 20, width: 36, height: 36, borderRadius: '50%', background: 'var(--s3)', border: '1px solid var(--border)', cursor: 'pointer', color: 'var(--muted)', fontWeight: 700, fontSize: '1rem', zIndex: 90, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         ?
       </button>
