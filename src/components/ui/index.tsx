@@ -267,3 +267,51 @@ export function SectionHeader({ title, action, children }: SectionHeaderProps) {
     </div>
   )
 }
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+interface SkeletonProps {
+  width?: string | number
+  height?: string | number
+  radius?: number
+  style?: React.CSSProperties
+}
+const SKEL_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(90deg, var(--s3) 25%, var(--s2) 50%, var(--s3) 75%)',
+  backgroundSize: '200% 100%',
+  animation: 'skeleton-shimmer 1.4s ease-in-out infinite',
+  borderRadius: 6,
+}
+// Inject keyframes once
+if (typeof document !== 'undefined' && !document.getElementById('skel-kf')) {
+  const s = document.createElement('style')
+  s.id = 'skel-kf'
+  s.textContent = '@keyframes skeleton-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}'
+  document.head.appendChild(s)
+}
+export function Skeleton({ width = '100%', height = 16, radius, style }: SkeletonProps) {
+  return <div style={{ ...SKEL_STYLE, width, height, borderRadius: radius ?? 6, ...style }} />
+}
+export function SkeletonCard() {
+  return (
+    <div style={{ background: 'var(--s2)', border: '1px solid var(--border)', borderRadius: 'var(--r-md)', padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <Skeleton height={18} width="60%" />
+      <Skeleton height={36} width="40%" />
+      <Skeleton height={12} width="30%" />
+    </div>
+  )
+}
+export function SkeletonTable({ rows = 5 }: { rows?: number }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
+      <Skeleton height={14} />
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} style={{ display: 'flex', gap: 12 }}>
+          <Skeleton height={14} width="20%" />
+          <Skeleton height={14} width="30%" />
+          <Skeleton height={14} width="15%" />
+          <Skeleton height={14} width="20%" />
+        </div>
+      ))}
+    </div>
+  )
+}

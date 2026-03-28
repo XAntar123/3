@@ -1,8 +1,8 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Chart, registerables } from 'chart.js'
 import { useAppStore } from '@/store/useAppStore'
 import { useT } from '@/i18n'
-import { StatCard, Card } from '@/components/ui'
+import { StatCard, Card, SkeletonCard, SkeletonTable } from '@/components/ui'
 import { MOCK_COMPANIES, MONTHLY_REVENUE } from '@/data/mockData'
 
 Chart.register(...registerables)
@@ -12,6 +12,8 @@ export function AdminDashboard() {
   const t = useT(lang)
   const chartRef = useRef<HTMLCanvasElement>(null)
   const chartInstance = useRef<Chart | null>(null)
+  const [loading, setLoading] = useState(true)
+  useEffect(() => { const t = setTimeout(() => setLoading(false), 800); return () => clearTimeout(t) }, [])
 
   const activeCompanies = MOCK_COMPANIES.filter(c => c.status === 'active').length
   const totalRevenue = MOCK_COMPANIES.reduce((s, c) => s + c.revenue, 0)
@@ -70,6 +72,19 @@ export function AdminDashboard() {
     { icon: '🚫', text: lang === 'ar' ? 'إيقاف تعليقي: مارت الخليج' : 'Suspended: Gulf Mart', time: '1d', type: 'danger' as const },
     { icon: '👤', text: lang === 'ar' ? 'مستخدم جديد سجل في هايبر ستار' : 'New user joined Hyper Star', time: '1d', type: 'info' as const },
   ]
+
+  if (loading) return (
+    <div>
+      <div style={{ width: '40%', height: 28, background: 'var(--s3)', borderRadius: 6, marginBottom: 24, animation: 'skeleton-shimmer 1.4s ease-in-out infinite', backgroundSize: '200% 100%', backgroundImage: 'linear-gradient(90deg,var(--s3) 25%,var(--s2) 50%,var(--s3) 75%)' }} />
+      <div className="grid grid-4 gap-4 mb-6" style={{ marginBottom: 24 }}>
+        {[1,2,3,4].map(i => <SkeletonCard key={i} />)}
+      </div>
+      <div className="grid grid-2 gap-4" style={{ gap: 20 }}>
+        <SkeletonCard /><SkeletonCard />
+        <div style={{ gridColumn: '1/-1' }}><SkeletonTable rows={6} /></div>
+      </div>
+    </div>
+  )
 
   return (
     <div>
