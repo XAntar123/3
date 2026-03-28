@@ -6,6 +6,30 @@ import { WEEKLY_SALES, PAYMENT_BREAKDOWN, MOCK_PRODUCTS } from '@/data/mockData'
 
 Chart.register(...registerables)
 
+// ── Heatmap Data (7 days × 24 hours) ─────────────────────────────────────────
+const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+function genHeatmap(): number[][] {
+  return Array.from({ length: 7 }, (_, day) =>
+    Array.from({ length: 24 }, (_, hour) => {
+      const isPeak = (hour >= 11 && hour <= 13) || (hour >= 17 && hour <= 20)
+      const isWeekend = day === 5 || day === 6
+      const base = isPeak ? 60 : hour < 8 || hour > 22 ? 2 : 25
+      return Math.round(base * (isWeekend ? 1.4 : 1) * (0.6 + Math.random() * 0.8))
+    })
+  )
+}
+const HEATMAP_DATA = genHeatmap()
+const HEATMAP_MAX = Math.max(...HEATMAP_DATA.flat())
+
+// ── Cashier Data ──────────────────────────────────────────────────────────────
+const CASHIERS = [
+  { name: 'علي الكاشير',    txns: 148, total: 6820, avg: 46.1, returns: 1.2 },
+  { name: 'نورة الصندوق',   txns: 132, total: 5940, avg: 45.0, returns: 0.8 },
+  { name: 'أحمد المساعد',   txns: 97,  total: 4230, avg: 43.6, returns: 2.1 },
+]
+
 export function MarketReports() {
   const { lang, theme } = useAppStore()
   const barRef = useRef<HTMLCanvasElement>(null)
@@ -73,6 +97,87 @@ export function MarketReports() {
           <ProgressRow label={lang === 'ar' ? '💳 بطاقة' : '💳 Card'} value={PAYMENT_BREAKDOWN.card} color="#58a6ff" />
           <ProgressRow label={lang === 'ar' ? '📲 تحويل' : '📲 Transfer'} value={PAYMENT_BREAKDOWN.transfer} color="#f78166" />
           <ProgressRow label={lang === 'ar' ? '📋 آجل' : '📋 Credit'} value={PAYMENT_BREAKDOWN.credit} color="#d29922" />
+        </Card>
+
+        {/* Hourly Sales Heatmap */}
+        <Card title={lang === 'ar' ? '🔥 الخريطة الحرارية — مبيعات حسب الساعة' : '🔥 Sales Heatmap by Hour'} style={{ gridColumn: '1 / -1' }}>
+          <div style={{ overflowX: 'auto' }}>
+            <div style={{ minWidth: 700 }}>
+              {/* Hour labels */}
+              <div style={{ display: 'grid', gridTemplateColumns: '60px repeat(24, 1fr)', gap: 2, marginBottom: 2 }}>
+                <div />
+                {Array.from({ length: 24 }, (_, h) => (
+                  <div key={h} style={{ textAlign: 'center', fontSize: '0.6rem', color: 'var(--muted)', fontFamily: 'JetBrains Mono, monospace' }}>
+                    {h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`}
+                  </div>
+                ))}
+              </div>
+              {/* Rows */}
+              {HEATMAP_DATA.map((row, day) => (
+                <div key={day} style={{ display: 'grid', gridTemplateColumns: '60px repeat(24, 1fr)', gap: 2, marginBottom: 2 }}>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', fontFamily: 'Cairo, sans-serif' }}>
+                    {lang === 'ar' ? DAYS_AR[day] : DAYS_EN[day]}
+                  </div>
+                  {row.map((val, hour) => {
+                    const pct = val / HEATMAP_MAX
+                    const alpha = 0.08 + pct * 0.92
+                    return (
+                      <div key={hour} title={`${val} ${lang === 'ar' ? 'مبيعة' : 'sales'}`} style={{
+                        height: 20, borderRadius: 3, cursor: 'default',
+                        background: `rgba(63, 185, 80, ${alpha.toFixed(2)})`,
+                        transition: 'opacity 0.1s',
+                      }} />
+                    )
+                  })}
+                </div>
+              ))}
+              {/* Legend */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, justifyContent: 'flex-end' }}>
+                <span style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>{lang === 'ar' ? 'منخفض' : 'Low'}</span>
+                {[0.08, 0.3, 0.55, 0.75, 1].map(a => (
+                  <div key={a} style={{ width: 16, height: 12, borderRadius: 2, background: `rgba(63,185,80,${a})` }} />
+                ))}
+                <span style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>{lang === 'ar' ? 'مرتفع' : 'High'}</span>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Cashier Performance */}
+        <Card title={lang === 'ar' ? '👤 أداء الكاشيرات' : '👤 Cashier Performance'} style={{ gridColumn: '1 / -1' }}>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{lang === 'ar' ? 'الكاشير' : 'Cashier'}</th>
+                  <th>{lang === 'ar' ? 'المعاملات' : 'Transactions'}</th>
+                  <th>{lang === 'ar' ? 'إجمالي المبيعات' : 'Total Sales'}</th>
+                  <th>{lang === 'ar' ? 'متوسط الفاتورة' : 'Avg Bill'}</th>
+                  <th>{lang === 'ar' ? 'نسبة المرتجعات' : 'Returns %'}</th>
+                  <th>{lang === 'ar' ? 'التقييم' : 'Rating'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CASHIERS.map((c, i) => {
+                  const stars = c.returns < 1 ? 5 : c.returns < 1.5 ? 4 : 3
+                  return (
+                    <tr key={i}>
+                      <td style={{ fontWeight: 600 }}>{c.name}</td>
+                      <td className="mono">{c.txns}</td>
+                      <td className="mono" style={{ color: 'var(--success)', fontWeight: 700 }}>{c.total.toLocaleString()} SAR</td>
+                      <td className="mono">{c.avg.toFixed(1)}</td>
+                      <td>
+                        <span style={{ color: c.returns < 1 ? 'var(--success)' : c.returns < 2 ? 'var(--warning)' : 'var(--danger)', fontWeight: 600, fontSize: '0.82rem' }}>
+                          {c.returns}%
+                        </span>
+                      </td>
+                      <td>{'⭐'.repeat(stars)}<span style={{ color: 'var(--border)' }}>{'⭐'.repeat(5 - stars)}</span></td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </Card>
 
         <Card title={lang === 'ar' ? 'أعلى 5 منتجات قيمة' : 'Top 5 Products by Value'} style={{ gridColumn: '1 / -1' }}>
