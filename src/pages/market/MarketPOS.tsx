@@ -23,11 +23,18 @@ const CAT_LABELS: Record<string, { ar: string; en: string }> = {
 
 const PAYMENT_ICONS: Record<PaymentMethod, string> = { cash: '💵', card: '💳', transfer: '📲', credit: '📋' }
 
+const PAYMENT_LABELS: Record<PaymentMethod, { ar: string; en: string }> = {
+  cash: { ar: 'نقداً', en: 'Cash' }, card: { ar: 'بطاقة', en: 'Card' },
+  transfer: { ar: 'تحويل', en: 'Transfer' }, credit: { ar: 'آجل', en: 'Credit' },
+}
+
 export function MarketPOS() {
-  const { lang, cartItems, addToCart, removeFromCart, updateQty, clearCart,
+  const { lang, cartItems, addToCart, updateQty, clearCart,
     couponCode, couponDiscount, applyCoupon, removeCoupon,
     selectedCustomer, setCustomer, paymentMethod, setPaymentMethod,
-    getSubtotal, getDiscount, getTax, getTotal } = useAppStore()
+    getSubtotal, getDiscount, getTax, getTotal,
+    heldTransactions, holdTransaction, recallTransaction, removeHeld,
+    addSale, addToast } = useAppStore()
   const t = useT(lang)
 
   const [search, setSearch] = useState('')
@@ -38,6 +45,24 @@ export function MarketPOS() {
   const [showInvoice, setShowInvoice] = useState(false)
   const [lastInvoice, setLastInvoice] = useState<{ id: string; items: typeof cartItems; total: number; customer?: Customer } | null>(null)
   const invoiceRef = useRef<HTMLDivElement>(null)
+
+  // Hold / Recall
+  const [showHoldNote, setShowHoldNote] = useState(false)
+  const [holdNote, setHoldNote] = useState('')
+  const [showRecall, setShowRecall] = useState(false)
+
+  // Cash change calculator
+  const [cashReceived, setCashReceived] = useState('')
+
+  // Split payment
+  const [showSplit, setShowSplit] = useState(false)
+  const [splitAmounts, setSplitAmounts] = useState<Record<PaymentMethod, string>>({ cash: '', card: '', transfer: '', credit: '' })
+
+  // Pinned favorites (first 6 products by default)
+  const [pinnedIds, setPinnedIds] = useState<string[]>(MOCK_PRODUCTS.slice(0, 6).map(p => p.id))
+
+  const splitTotal = Object.values(splitAmounts).reduce((s, v) => s + (parseFloat(v) || 0), 0)
+  const splitRemaining = getTotal() - splitTotal
 
   const filteredProducts = MOCK_PRODUCTS.filter(p => {
     const matchSearch = p.nameAr.includes(search) || p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode.includes(search)
@@ -62,22 +87,41 @@ export function MarketPOS() {
 
   function handleCheckout() {
     if (cartItems.length === 0) return
-    const invoice = {
-      id: `INV-${Date.now()}`,
-      items: [...cartItems],
-      total: getTotal(),
-      customer: selectedCustomer ?? undefined,
-    }
+    const invoice = { id: `INV-${Date.now()}`, items: [...cartItems], total: getTotal(), customer: selectedCustomer ?? undefined }
+    addSale(getTotal())
     setLastInvoice(invoice)
     setShowInvoice(true)
   }
 
-  function handlePrint() {
-    window.print()
+  function handleSplitCheckout() {
+    if (Math.abs(splitRemaining) > 0.01) return
+    handleCheckout()
+    setShowSplit(false)
   }
+
+  function handleHold() {
+    if (!cartItems.length) return
+    holdTransaction(holdNote)
+    addToast('info', lang === 'ar' ? `تم تعليق الفاتورة: ${holdNote || 'بدون ملاحظة'}` : `Transaction held: ${holdNote || 'no note'}`)
+    setHoldNote('')
+    setShowHoldNote(false)
+  }
+
+  function handleRecall(id: string) {
+    recallTransaction(id)
+    setShowRecall(false)
+    addToast('success', lang === 'ar' ? 'تم استرجاع الفاتورة' : 'Transaction recalled')
+  }
+
+  function togglePin(id: string) {
+    setPinnedIds(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev.slice(-5), id])
+  }
+
+  function handlePrint() { window.print() }
 
   function handleNewSale() {
     clearCart()
+    setCashReceived('')
     setShowInvoice(false)
     setLastInvoice(null)
   }
@@ -106,6 +150,24 @@ export function MarketPOS() {
           ))}
         </div>
 
+        {/* Pinned Favorites */}
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
+          {pinnedIds.map(id => {
+            const p = MOCK_PRODUCTS.find(x => x.id === id)
+            if (!p) return null
+            return (
+              <button key={id} onClick={() => addToCart(p)} onContextMenu={e => { e.preventDefault(); togglePin(id) }}
+                style={{ flexShrink: 0, padding: '5px 10px', background: 'var(--accent-bg)', border: '1px solid var(--accent)', borderRadius: 'var(--r-sm)', cursor: 'pointer', fontSize: '0.75rem', color: 'var(--accent)', fontFamily: 'Cairo, sans-serif', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                ⭐ {lang === 'ar' ? p.nameAr : p.name} <span className="mono">{p.price.toFixed(0)}</span>
+              </button>
+            )
+          })}
+          <button onClick={() => {}} title={lang === 'ar' ? 'انقر بزر الفأرة الأيمن على منتج لتثبيته' : 'Right-click product to pin'}
+            style={{ flexShrink: 0, padding: '5px 10px', background: 'transparent', border: '1px dashed var(--border)', borderRadius: 'var(--r-sm)', cursor: 'default', fontSize: '0.72rem', color: 'var(--muted)', fontFamily: 'Cairo, sans-serif' }}>
+            {lang === 'ar' ? '+ تثبيت' : '+ Pin'}
+          </button>
+        </div>
+
         {/* Products Grid */}
         <div style={{
           flex: 1,
@@ -120,7 +182,10 @@ export function MarketPOS() {
               key={p.id}
               className="product-card"
               onClick={() => addToCart(p)}
+              onContextMenu={e => { e.preventDefault(); togglePin(p.id) }}
+              style={{ position: 'relative' }}
             >
+              {pinnedIds.includes(p.id) && <span style={{ position: 'absolute', top: 4, insetInlineEnd: 4, fontSize: '0.6rem' }}>⭐</span>}
               <div style={{ fontSize: '1.6rem', textAlign: 'center', marginBottom: 4 }}>
                 {p.category === 'dairy' ? '🥛' : p.category === 'bakery' ? '🍞' : p.category === 'meat' ? '🥩' : p.category === 'beverages' ? '🥤' : p.category === 'fruits' ? '🍎' : p.category === 'vegetables' ? '🥦' : p.category === 'snacks' ? '🍿' : p.category === 'frozen' ? '🧊' : p.category === 'cleaning' ? '🧹' : '🛒'}
               </div>
@@ -147,14 +212,24 @@ export function MarketPOS() {
       }}>
         {/* Cart header */}
         <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--s3)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontWeight: 700 }}>
-            🛒 {t('cart')} ({cartItems.length})
-          </span>
-          {cartItems.length > 0 && (
-            <button onClick={clearCart} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.78rem', fontFamily: 'Cairo, sans-serif' }}>
-              {t('clear_cart')}
-            </button>
-          )}
+          <span style={{ fontWeight: 700 }}>🛒 {t('cart')} ({cartItems.length})</span>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            {heldTransactions.length > 0 && (
+              <button onClick={() => setShowRecall(true)} style={{ background: 'var(--warning)', border: 'none', borderRadius: 'var(--r-sm)', color: '#000', cursor: 'pointer', fontSize: '0.72rem', padding: '3px 8px', fontFamily: 'Cairo, sans-serif', fontWeight: 700 }}>
+                📋 {heldTransactions.length}
+              </button>
+            )}
+            {cartItems.length > 0 && (
+              <button onClick={() => setShowHoldNote(true)} style={{ background: 'none', border: 'none', color: 'var(--warning)', cursor: 'pointer', fontSize: '0.78rem', fontFamily: 'Cairo, sans-serif' }}>
+                ⏸ {lang === 'ar' ? 'تعليق' : 'Hold'}
+              </button>
+            )}
+            {cartItems.length > 0 && (
+              <button onClick={clearCart} style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.78rem', fontFamily: 'Cairo, sans-serif' }}>
+                {t('clear_cart')}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Cart items */}
@@ -272,6 +347,42 @@ export function MarketPOS() {
           </div>
         </div>
 
+        {/* Cash Change Calculator */}
+        {paymentMethod === 'cash' && (
+          <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                className="input mono"
+                style={{ fontSize: '0.85rem', flex: 1 }}
+                type="number"
+                placeholder={lang === 'ar' ? '💵 المبلغ المستلم...' : '💵 Cash received...'}
+                value={cashReceived}
+                onChange={e => setCashReceived(e.target.value)}
+              />
+              {parseFloat(cashReceived) > 0 && (
+                <div style={{ textAlign: 'center', minWidth: 80 }}>
+                  <div style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>{lang === 'ar' ? 'الباقي' : 'Change'}</div>
+                  <div className="mono" style={{ fontWeight: 800, fontSize: '1rem', color: parseFloat(cashReceived) >= getTotal() ? 'var(--success)' : 'var(--danger)' }}>
+                    {(parseFloat(cashReceived) - getTotal()).toFixed(2)}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+              {[50, 100, 200, 500].map(v => (
+                <button key={v} onClick={() => setCashReceived(String(v))}
+                  style={{ padding: '3px 10px', borderRadius: 99, border: '1px solid var(--border)', background: 'var(--s3)', cursor: 'pointer', fontSize: '0.72rem', fontFamily: 'Cairo, sans-serif', color: 'var(--text)' }}>
+                  {v}
+                </button>
+              ))}
+              <button onClick={() => setCashReceived(getTotal().toFixed(2))}
+                style={{ padding: '3px 10px', borderRadius: 99, border: '1px solid var(--success)', background: 'transparent', cursor: 'pointer', fontSize: '0.72rem', fontFamily: 'Cairo, sans-serif', color: 'var(--success)' }}>
+                {lang === 'ar' ? 'المبلغ بالضبط' : 'Exact'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Totals */}
         <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', background: 'var(--s3)' }}>
           {[
@@ -290,19 +401,80 @@ export function MarketPOS() {
           </div>
         </div>
 
-        {/* Checkout button */}
-        <div style={{ padding: 12 }}>
-          <Btn
-            variant="success"
-            size="lg"
-            style={{ width: '100%' }}
-            onClick={handleCheckout}
-            disabled={cartItems.length === 0}
-          >
+        {/* Checkout buttons */}
+        <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Btn variant="success" size="lg" style={{ width: '100%' }} onClick={handleCheckout} disabled={cartItems.length === 0}>
             ✓ {t('checkout')} — {total.toFixed(2)} SAR
+          </Btn>
+          <Btn variant="outline" size="sm" style={{ width: '100%' }} onClick={() => { setSplitAmounts({ cash: '', card: '', transfer: '', credit: '' }); setShowSplit(true) }} disabled={cartItems.length === 0}>
+            ⚡ {lang === 'ar' ? 'دفع مقسّم' : 'Split Payment'}
           </Btn>
         </div>
       </div>
+
+      {/* Hold Note Modal */}
+      <Modal open={showHoldNote} onClose={() => setShowHoldNote(false)}
+        title={lang === 'ar' ? 'تعليق الفاتورة' : 'Hold Transaction'}
+        footer={<><Btn variant="secondary" onClick={() => setShowHoldNote(false)}>{t('cancel')}</Btn><Btn variant="outline" onClick={handleHold}>{lang === 'ar' ? '⏸ تعليق' : '⏸ Hold'}</Btn></>}>
+        <div style={{ fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 8 }}>
+          {lang === 'ar' ? 'أضف ملاحظة للفاتورة المعلقة (اختياري)' : 'Add a note for this held transaction (optional)'}
+        </div>
+        <input className="input" autoFocus placeholder={lang === 'ar' ? 'مثال: العميل ذهب يحضر بطاقته...' : 'e.g. Customer fetching card...'}
+          value={holdNote} onChange={e => setHoldNote(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleHold()} />
+      </Modal>
+
+      {/* Recall Modal */}
+      <Modal open={showRecall} onClose={() => setShowRecall(false)} title={lang === 'ar' ? 'الفواتير المعلقة' : 'Held Transactions'}
+        footer={<Btn variant="secondary" onClick={() => setShowRecall(false)}>{lang === 'ar' ? 'إغلاق' : 'Close'}</Btn>}>
+        {heldTransactions.length === 0
+          ? <div style={{ textAlign: 'center', color: 'var(--muted)', padding: 24 }}>{lang === 'ar' ? 'لا توجد فواتير معلقة' : 'No held transactions'}</div>
+          : heldTransactions.map(h => (
+            <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+              <div>
+                <div style={{ fontWeight: 600, fontSize: '0.85rem' }}>{h.note || (lang === 'ar' ? 'بدون ملاحظة' : 'No note')}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
+                  {h.items.length} {lang === 'ar' ? 'منتج' : 'items'} — {h.customer?.name ?? (lang === 'ar' ? 'زائر' : 'Guest')}
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <Btn variant="primary" size="sm" onClick={() => handleRecall(h.id)}>{lang === 'ar' ? 'استرجاع' : 'Recall'}</Btn>
+                <Btn variant="danger" size="sm" onClick={() => removeHeld(h.id)}>✕</Btn>
+              </div>
+            </div>
+          ))
+        }
+      </Modal>
+
+      {/* Split Payment Modal */}
+      <Modal open={showSplit} onClose={() => setShowSplit(false)}
+        title={lang === 'ar' ? 'الدفع المقسّم' : 'Split Payment'}
+        footer={<>
+          <Btn variant="secondary" onClick={() => setShowSplit(false)}>{t('cancel')}</Btn>
+          <Btn variant="success" onClick={handleSplitCheckout} disabled={Math.abs(splitRemaining) > 0.01}>
+            {lang === 'ar' ? 'إتمام الدفع' : 'Complete Payment'}
+          </Btn>
+        </>}>
+        <div style={{ marginBottom: 12, padding: 10, background: 'var(--s3)', borderRadius: 'var(--r-sm)', display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>{t('total')}</span>
+          <span className="mono" style={{ fontWeight: 800, color: 'var(--accent)' }}>{total.toFixed(2)} SAR</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {(['cash', 'card', 'transfer', 'credit'] as PaymentMethod[]).map(pm => (
+            <div key={pm} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ width: 80, fontSize: '0.82rem' }}>{PAYMENT_ICONS[pm]} {lang === 'ar' ? PAYMENT_LABELS[pm].ar : PAYMENT_LABELS[pm].en}</span>
+              <input className="input mono" type="number" min="0" style={{ flex: 1 }}
+                placeholder="0.00" value={splitAmounts[pm]}
+                onChange={e => setSplitAmounts(prev => ({ ...prev, [pm]: e.target.value }))} />
+            </div>
+          ))}
+        </div>
+        <div style={{ marginTop: 14, padding: 10, borderRadius: 'var(--r-sm)', background: Math.abs(splitRemaining) < 0.01 ? 'rgba(63,185,80,0.1)' : 'rgba(248,81,73,0.1)', display: 'flex', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>{lang === 'ar' ? 'المتبقي' : 'Remaining'}</span>
+          <span className="mono" style={{ fontWeight: 700, color: Math.abs(splitRemaining) < 0.01 ? 'var(--success)' : 'var(--danger)' }}>
+            {splitRemaining.toFixed(2)} SAR
+          </span>
+        </div>
+      </Modal>
 
       {/* Invoice Modal */}
       <Modal
