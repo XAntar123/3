@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useRef } from 'react'
+import React, { useEffect, useCallback, useRef, useState } from 'react'
 import { useAppStore } from '@/store/useAppStore'
 import { useT } from '@/i18n'
 import { Btn } from '@/components/ui'
@@ -41,11 +41,22 @@ const STATUS_LABEL: Record<OrderStatus, { ar: string; en: string }> = {
 
 const KDS_FILTERS = ['all', 'new', 'preparing', 'ready'] as const
 
+const STATIONS = [
+  { id: 'all',   label: { ar: 'الكل',     en: 'All' },    icon: '🍽️', cats: [] },
+  { id: 'grill', label: { ar: 'مشويات',   en: 'Grill' },  icon: '🔥', cats: ['main'] },
+  { id: 'cold',  label: { ar: 'بارد',     en: 'Cold' },   icon: '🥗', cats: ['salad', 'appetizer'] },
+  { id: 'fry',   label: { ar: 'قلي',      en: 'Fry' },    icon: '🍟', cats: ['side'] },
+  { id: 'bar',   label: { ar: 'بار',      en: 'Bar' },    icon: '🥤', cats: ['drink', 'dessert'] },
+] as const
+
+type StationId = typeof STATIONS[number]['id']
+
 export function RestKDS() {
   const { lang } = useAppStore()
   const t = useT(lang)
   const { kdsOrders, kdsFilter, setKDSOrders, addKDSOrder, updateKDSOrderStatus, tickKDSTimers, setKDSFilter } = useAppStore()
   const prevCount = useRef(0)
+  const [station, setStation] = useState<StationId>('all')
 
   // Initialize KDS orders from mock data
   useEffect(() => {
@@ -108,10 +119,19 @@ export function RestKDS() {
     return current
   }
 
-  const filteredOrders = kdsOrders.filter(o => {
-    if (kdsFilter === 'all') return o.status !== 'delivered' && o.status !== 'cancelled'
-    return o.status === kdsFilter
-  })
+  const stationCats = STATIONS.find(s => s.id === station)?.cats ?? []
+
+  const filteredOrders = kdsOrders
+    .filter(o => {
+      if (kdsFilter === 'all') return o.status !== 'delivered' && o.status !== 'cancelled'
+      return o.status === kdsFilter
+    })
+    .map(o => {
+      if (station === 'all') return o
+      const stationItems = o.items.filter(i => (stationCats as readonly string[]).includes(i.menuItem.category))
+      return stationItems.length > 0 ? { ...o, items: stationItems } : null
+    })
+    .filter(Boolean) as typeof kdsOrders
 
   const newCount  = kdsOrders.filter(o => o.status === 'new').length
   const prepCount = kdsOrders.filter(o => o.status === 'preparing').length
@@ -134,6 +154,27 @@ export function RestKDS() {
         <Btn variant="outline" size="sm" onClick={addTestOrder}>
           + {t('add_test_order')}
         </Btn>
+      </div>
+
+      {/* Station tabs */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, overflowX: 'auto', paddingBottom: 4 }}>
+        {STATIONS.map(s => {
+          const count = s.id === 'all' ? kdsOrders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length
+            : kdsOrders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled' && o.items.some(i => (s.cats as readonly string[]).includes(i.menuItem.category))).length
+          return (
+            <button key={s.id} onClick={() => setStation(s.id)}
+              style={{
+                padding: '8px 16px', borderRadius: 'var(--r-md)', cursor: 'pointer', fontFamily: 'Cairo, sans-serif', fontWeight: 700, fontSize: '0.82rem', whiteSpace: 'nowrap', flexShrink: 0,
+                background: station === s.id ? 'var(--rest-primary)' : 'var(--s2)',
+                color: station === s.id ? '#fff' : 'var(--muted)',
+                border: `1px solid ${station === s.id ? 'var(--rest-primary)' : 'var(--border)'}`,
+                transition: 'all 0.15s ease',
+              }}>
+              {s.icon} {lang === 'ar' ? s.label.ar : s.label.en}
+              {count > 0 && <span style={{ marginInlineStart: 6, background: station === s.id ? 'rgba(255,255,255,0.3)' : 'var(--rest-primary)', color: station === s.id ? '#fff' : '#fff', borderRadius: 99, padding: '0 5px', fontSize: '0.65rem' }}>{count}</span>}
+            </button>
+          )
+        })}
       </div>
 
       {/* Filter tabs */}
