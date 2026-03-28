@@ -29,6 +29,7 @@ import { MarketHR }         from '@/pages/market/MarketHR'
 import { MarketExpiry }     from '@/pages/market/MarketExpiry'
 import { MarketReports }       from '@/pages/market/MarketReports'
 import { MarketCommissions }   from '@/pages/market/MarketCommissions'
+import { MarketOnlineOrders }  from '@/pages/market/MarketOnlineOrders'
 
 // Restaurant
 import { RestDashboard }    from '@/pages/rest/RestDashboard'
@@ -41,6 +42,13 @@ import { RestReservations } from '@/pages/rest/RestReservations'
 import { RestHR }           from '@/pages/rest/RestHR'
 import { RestReports }        from '@/pages/rest/RestReports'
 import { RestCommissions }    from '@/pages/rest/RestCommissions'
+import { RestOnlineOrders }  from '@/pages/rest/RestOnlineOrders'
+
+// Admin store builder
+import { AdminStoreBuilder } from '@/pages/admin/AdminStoreBuilder'
+
+// Public store page
+import { StorePage } from '@/pages/public/StorePage'
 
 function AppInit() {
   const { theme, lang } = useAppStore()
@@ -63,6 +71,7 @@ export default function App() {
           {/* Public */}
           <Route path="/" element={<PortalPage />} />
           <Route path="/login/:portal" element={<LoginPage />} />
+          <Route path="/store/:slug" element={<StorePage />} />
 
           {/* Protected App Routes */}
           <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
@@ -74,6 +83,7 @@ export default function App() {
             <Route path="admin/reports"            element={<AdminReports />} />
             <Route path="admin/settings"           element={<AdminSettings />} />
             <Route path="admin/commissions"        element={<AdminCommissions />} />
+            <Route path="admin/store-builder"      element={<AdminStoreBuilder />} />
 
             {/* Market */}
             <Route path="market"                   element={<MarketDashboard />} />
@@ -87,6 +97,7 @@ export default function App() {
             <Route path="market/expiry"            element={<MarketExpiry />} />
             <Route path="market/reports"           element={<MarketReports />} />
             <Route path="market/commissions"       element={<MarketCommissions />} />
+            <Route path="market/online-orders"     element={<MarketOnlineOrders />} />
 
             {/* Restaurant */}
             <Route path="restaurant"               element={<RestDashboard />} />
@@ -99,6 +110,7 @@ export default function App() {
             <Route path="restaurant/hr"            element={<RestHR />} />
             <Route path="restaurant/reports"       element={<RestReports />} />
             <Route path="restaurant/commissions"   element={<RestCommissions />} />
+            <Route path="restaurant/online-orders" element={<RestOnlineOrders />} />
           </Route>
 
           {/* Fallback */}

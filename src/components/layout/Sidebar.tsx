@@ -19,6 +19,7 @@ const ADMIN_NAV: NavItem[] = [
   { icon: '💳', labelKey: 'subscriptions',path: '/app/admin/subscriptions' },
   { icon: '👥', labelKey: 'users',        path: '/app/admin/users' },
   { icon: '💰', labelKey: 'commissions',  path: '/app/admin/commissions' },
+  { icon: '🌐', labelKey: 'store_builder', path: '/app/admin/store-builder' },
   { icon: '📈', labelKey: 'reports',      path: '/app/admin/reports' },
   { icon: '⚙️', labelKey: 'settings',     path: '/app/admin/settings' },
 ]
@@ -31,6 +32,7 @@ const MARKET_NAV: NavItem[] = [
   { icon: '👤', labelKey: 'customers',    path: '/app/market/customers' },
   { icon: '🏦', labelKey: 'accounting',   path: '/app/market/accounting' },
   { icon: '💰', labelKey: 'commissions',  path: '/app/market/commissions' },
+  { icon: '🌐', labelKey: 'online_orders', path: '/app/market/online-orders' },
   { icon: '🚛', labelKey: 'suppliers',    path: '/app/market/suppliers' },
   { icon: '👨‍💼', labelKey: 'hr',           path: '/app/market/hr' },
   { icon: '📅', labelKey: 'expiry',       path: '/app/market/expiry' },
@@ -46,6 +48,7 @@ const REST_NAV: NavItem[] = [
   { icon: '🚴', labelKey: 'delivery',     path: '/app/restaurant/delivery' },
   { icon: '📆', labelKey: 'reservations', path: '/app/restaurant/reservations' },
   { icon: '💰', labelKey: 'commissions',  path: '/app/restaurant/commissions' },
+  { icon: '🌐', labelKey: 'online_orders', path: '/app/restaurant/online-orders' },
   { icon: '👨‍💼', labelKey: 'hr',           path: '/app/restaurant/hr' },
   { icon: '📈', labelKey: 'reports',      path: '/app/restaurant/reports' },
 ]

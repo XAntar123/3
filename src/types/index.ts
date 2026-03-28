@@ -39,6 +39,7 @@ export interface Company {
   expiresAt: string
   country: string
   phone: string
+  slug?: string
 }
 
 // ─── Products ─────────────────────────────────────────────────────────────────
@@ -208,6 +209,56 @@ export interface Reservation {
   tableId?: string
   status: 'confirmed' | 'pending' | 'cancelled'
   notes?: string
+}
+
+// ─── Public Pages / Online Store ─────────────────────────────────────────────
+export interface StorePageConfig {
+  id: string
+  slug: string
+  companyId: string | null  // null = admin personal page
+  type: 'market' | 'restaurant' | 'custom'
+  title: string
+  subtitle: string
+  logoEmoji: string
+  primaryColor: string
+  bannerText: string
+  aboutText: string
+  sections: { hero: boolean; products: boolean; deals: boolean; reservation: boolean; contact: boolean }
+  published: boolean
+  createdAt: string
+}
+
+export type OnlineOrderStatus = 'new' | 'confirmed' | 'preparing' | 'delivered' | 'cancelled'
+
+export interface OnlineOrder {
+  id: string
+  companyId: string
+  slug: string
+  type: 'delivery' | 'pickup'
+  customerName: string
+  phone: string
+  address: string
+  items: { name: string; nameAr: string; price: number; qty: number }[]
+  total: number
+  notes: string
+  status: OnlineOrderStatus
+  createdAt: string
+}
+
+export type OnlineReservationStatus = 'pending' | 'confirmed' | 'cancelled'
+
+export interface OnlineReservation {
+  id: string
+  companyId: string
+  slug: string
+  customerName: string
+  phone: string
+  date: string
+  time: string
+  guests: number
+  notes: string
+  status: OnlineReservationStatus
+  createdAt: string
 }
 
 // ─── Commission System ────────────────────────────────────────────────────────
