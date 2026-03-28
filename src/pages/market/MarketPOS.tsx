@@ -47,7 +47,7 @@ export function MarketPOS() {
     getSubtotal, getDiscount, getTax, getTotal,
     heldTransactions, holdTransaction, recallTransaction, removeHeld,
     addSale, addToast, commissionSettings, addCommissionRecord,
-    scaleSettings } = useAppStore()
+    scaleSettings, getTaxBreakdown } = useAppStore()
   const { user } = useAuth()
   const t = useT(lang)
 
@@ -526,14 +526,23 @@ export function MarketPOS() {
 
         {/* Totals */}
         <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border)', background: 'var(--s3)' }}>
-          {[
-            { label: t('subtotal'), value: subtotal.toFixed(2), color: 'var(--text)' },
-            discount > 0 && { label: `${t('discount')} ${couponCode ? `(${couponCode})` : selectedCustomer ? `(${t('loyalty_discount')})` : ''}`, value: `-${discount.toFixed(2)}`, color: 'var(--success)' },
-            { label: `${lang === 'ar' ? 'ضريبة القيمة المضافة' : 'VAT'} (15%)`, value: tax.toFixed(2), color: 'var(--muted)' },
-          ].filter(Boolean).map((row: any) => (
-            <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 4 }}>
-              <span style={{ color: 'var(--muted)' }}>{row.label}</span>
-              <span className="mono" style={{ color: row.color }}>{row.value}</span>
+          {/* Subtotal */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 4 }}>
+            <span style={{ color: 'var(--muted)' }}>{t('subtotal')}</span>
+            <span className="mono">{subtotal.toFixed(2)}</span>
+          </div>
+          {/* Discount */}
+          {discount > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 4 }}>
+              <span style={{ color: 'var(--muted)' }}>{t('discount')} {couponCode ? `(${couponCode})` : selectedCustomer ? `(${t('loyalty_discount')})` : ''}</span>
+              <span className="mono" style={{ color: 'var(--success)' }}>-{discount.toFixed(2)}</span>
+            </div>
+          )}
+          {/* Dynamic tax lines */}
+          {getTaxBreakdown('c1').map(tx => (
+            <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: 4 }}>
+              <span style={{ color: 'var(--muted)' }}>{lang === 'ar' ? tx.nameAr : tx.nameEn} ({tx.rate}%)</span>
+              <span className="mono" style={{ color: 'var(--warning)' }}>{tx.amount.toFixed(2)}</span>
             </div>
           ))}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.1rem', paddingTop: 8, borderTop: '1px solid var(--border)', marginTop: 6 }}>

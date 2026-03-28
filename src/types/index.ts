@@ -72,6 +72,9 @@ export interface Product {
   // Electronics / IMEI tracking
   isElectronic?: boolean
   requiresImei?: boolean
+  // Currency & Tax overrides
+  currencyId?: string          // which currency this product is priced in ('' = base)
+  taxIds?: string[]            // specific tax IDs applied; empty = use company defaults
 }
 
 // ─── Cart / POS ────────────────────────────────────────────────────────────────
@@ -337,6 +340,68 @@ export interface SystemMessage {
   read: boolean
   readAt?: string
   createdAt: string
+}
+
+// ─── Currency ─────────────────────────────────────────────────────────────────
+export interface Currency {
+  id: string
+  code: string        // ISO code: SAR, USD, EUR
+  nameAr: string
+  nameEn: string
+  symbol: string
+  rateToBase: number  // units of base currency per 1 of this currency (e.g. 3.75 for USD→SAR)
+  isBase: boolean
+}
+
+// ─── Tax Configuration ─────────────────────────────────────────────────────────
+export interface TaxConfig {
+  id: string
+  companyId: string
+  nameAr: string
+  nameEn: string
+  rate: number        // percentage e.g. 15
+  enabled: boolean
+  appliedTo: 'all' | 'specific'  // 'all' items or only items with matching taxIds
+}
+
+// ─── Branch ────────────────────────────────────────────────────────────────────
+export interface Branch {
+  id: string
+  companyId: string
+  nameAr: string
+  nameEn: string
+  phone: string
+  addressAr: string
+  addressEn: string
+  logo?: string       // base64 data URL or empty
+  isMain: boolean
+  createdAt: string
+}
+
+// ─── Company Settings ──────────────────────────────────────────────────────────
+export type DateFormat = 'dd/mm/yyyy' | 'mm/dd/yyyy' | 'yyyy-mm-dd'
+
+export interface CompanySettings {
+  companyId: string
+  // Profile
+  logoUrl: string
+  nameAr: string
+  nameEn: string
+  phone: string
+  email: string
+  website: string
+  addressAr: string
+  addressEn: string
+  // Regional
+  timezone: string
+  dateFormat: DateFormat
+  // Currencies
+  baseCurrencyId: string
+  currencies: Currency[]
+  // Taxes
+  taxes: TaxConfig[]
+  // Branches
+  branches: Branch[]
 }
 
 // ─── Commission System ────────────────────────────────────────────────────────

@@ -4,11 +4,63 @@ import type {
   CartItem, Product, PaymentMethod, Customer,
   KDSOrder, Order, Notification, NotifType,
   CommissionRecord, CommissionPayment, SystemMessage, MessageType, MessagePriority,
-  ScaleSettings, ScaleBrand, Employee
+  ScaleSettings, ScaleBrand, Employee,
+  CompanySettings, Currency, TaxConfig, Branch,
 } from '@/types'
 import { MOCK_EMPLOYEES } from '@/data/mockData'
 import type { Lang } from '@/i18n'
 import { MOCK_NOTIFICATIONS } from '@/data/mockData'
+
+// ─── Default Company Settings ─────────────────────────────────────────────────
+const DEFAULT_COMPANY_SETTINGS: Record<string, CompanySettings> = {
+  c1: {
+    companyId: 'c1',
+    logoUrl: '',
+    nameAr: 'سوبرماركت النور',
+    nameEn: 'Nour Market',
+    phone: '0500000001',
+    email: 'info@nourmarket.sa',
+    website: 'www.nourmarket.sa',
+    addressAr: 'شارع الملك فهد، الرياض، المملكة العربية السعودية',
+    addressEn: 'King Fahd Road, Riyadh, Saudi Arabia',
+    timezone: 'Asia/Riyadh',
+    dateFormat: 'dd/mm/yyyy',
+    baseCurrencyId: 'c1_sar',
+    currencies: [
+      { id: 'c1_sar', code: 'SAR', nameAr: 'ريال سعودي',  nameEn: 'Saudi Riyal', symbol: 'ر.س', rateToBase: 1,    isBase: true  },
+      { id: 'c1_usd', code: 'USD', nameAr: 'دولار أمريكي', nameEn: 'US Dollar',   symbol: '$',   rateToBase: 3.75, isBase: false },
+    ],
+    taxes: [
+      { id: 'c1_vat', companyId: 'c1', nameAr: 'ضريبة القيمة المضافة', nameEn: 'VAT', rate: 15, enabled: true, appliedTo: 'all' },
+    ],
+    branches: [
+      { id: 'c1_br_main', companyId: 'c1', nameAr: 'الفرع الرئيسي', nameEn: 'Main Branch', phone: '0500000001', addressAr: 'شارع الملك فهد، الرياض', addressEn: 'King Fahd Road, Riyadh', logo: '', isMain: true, createdAt: '2024-01-01' },
+    ],
+  },
+  c2: {
+    companyId: 'c2',
+    logoUrl: '',
+    nameAr: 'مطعم البرج',
+    nameEn: 'Al Burj Restaurant',
+    phone: '0500000002',
+    email: 'info@burjrest.sa',
+    website: 'www.burjrest.sa',
+    addressAr: 'شارع التحلية، جدة، المملكة العربية السعودية',
+    addressEn: 'Tahlia Street, Jeddah, Saudi Arabia',
+    timezone: 'Asia/Riyadh',
+    dateFormat: 'dd/mm/yyyy',
+    baseCurrencyId: 'c2_sar',
+    currencies: [
+      { id: 'c2_sar', code: 'SAR', nameAr: 'ريال سعودي', nameEn: 'Saudi Riyal', symbol: 'ر.س', rateToBase: 1, isBase: true },
+    ],
+    taxes: [
+      { id: 'c2_vat', companyId: 'c2', nameAr: 'ضريبة القيمة المضافة', nameEn: 'VAT', rate: 15, enabled: true, appliedTo: 'all' },
+    ],
+    branches: [
+      { id: 'c2_br_main', companyId: 'c2', nameAr: 'الفرع الرئيسي', nameEn: 'Main Branch', phone: '0500000002', addressAr: 'شارع التحلية، جدة', addressEn: 'Tahlia Street, Jeddah', logo: '', isMain: true, createdAt: '2024-01-01' },
+    ],
+  },
+}
 
 // ─── Cart Slice ───────────────────────────────────────────────────────────────
 interface CartSlice {
@@ -139,8 +191,28 @@ interface UISlice {
   setOnline: (online: boolean) => void
 }
 
+// ─── Company Settings Slice ───────────────────────────────────────────────────
+interface CompanySettingsSlice {
+  companySettings: Record<string, CompanySettings>
+  updateCompanySettings: (companyId: string, patch: Partial<CompanySettings>) => void
+  // Taxes
+  addTax:    (companyId: string, tax: TaxConfig) => void
+  updateTax: (companyId: string, taxId: string, patch: Partial<TaxConfig>) => void
+  deleteTax: (companyId: string, taxId: string) => void
+  // Currencies
+  addCurrency:    (companyId: string, cur: Currency) => void
+  updateCurrency: (companyId: string, curId: string, patch: Partial<Currency>) => void
+  deleteCurrency: (companyId: string, curId: string) => void
+  // Branches
+  addBranch:    (companyId: string, branch: Branch) => void
+  updateBranch: (companyId: string, branchId: string, patch: Partial<Branch>) => void
+  deleteBranch: (companyId: string, branchId: string) => void
+  // Tax calculation helpers (used by POS)
+  getTaxBreakdown: (companyId: string) => { id: string; nameAr: string; nameEn: string; rate: number; amount: number }[]
+}
+
 // ─── Combined Store ───────────────────────────────────────────────────────────
-type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & EmployeeSlice & ScaleSlice & MessagingSlice & UISlice
+type AppStore = CartSlice & KDSSlice & WaiterSlice & NotifSlice & ToastSlice & SalesSlice & CommissionSlice & EmployeeSlice & ScaleSlice & MessagingSlice & CompanySettingsSlice & UISlice
 
 const TAX_RATE = 0.15
 
@@ -202,9 +274,14 @@ export const useAppStore = create<AppStore>()(
       },
 
       getTax: () => {
-        const sub = get().getSubtotal()
+        const sub  = get().getSubtotal()
         const disc = get().getDiscount()
-        return (sub - disc) * TAX_RATE
+        const taxable = sub - disc
+        const settings = get().companySettings['c1']
+        if (!settings) return taxable * TAX_RATE
+        const activeTaxes = settings.taxes.filter(t => t.enabled)
+        if (activeTaxes.length === 0) return 0
+        return activeTaxes.reduce((s, t) => s + taxable * (t.rate / 100), 0)
       },
 
       getTotal: () => get().getSubtotal() - get().getDiscount() + get().getTax(),
@@ -420,6 +497,71 @@ export const useAppStore = create<AppStore>()(
         get().systemMessages.filter(m =>
           !m.read && (m.toId === recipientId || m.toId === 'all') && m.fromId !== recipientId
         ).length,
+
+      // ── Company Settings ──────────────────────────────────────────────────
+      companySettings: DEFAULT_COMPANY_SETTINGS,
+
+      updateCompanySettings: (companyId, patch) =>
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...get().companySettings[companyId], ...patch } } }),
+
+      addTax: (companyId, tax) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, taxes: [...s.taxes, tax] } } })
+      },
+      updateTax: (companyId, taxId, patch) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, taxes: s.taxes.map(t => t.id === taxId ? { ...t, ...patch } : t) } } })
+      },
+      deleteTax: (companyId, taxId) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, taxes: s.taxes.filter(t => t.id !== taxId) } } })
+      },
+
+      addCurrency: (companyId, cur) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, currencies: [...s.currencies, cur] } } })
+      },
+      updateCurrency: (companyId, curId, patch) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, currencies: s.currencies.map(c => c.id === curId ? { ...c, ...patch } : c) } } })
+      },
+      deleteCurrency: (companyId, curId) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, currencies: s.currencies.filter(c => c.id !== curId) } } })
+      },
+
+      addBranch: (companyId, branch) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, branches: [...s.branches, branch] } } })
+      },
+      updateBranch: (companyId, branchId, patch) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, branches: s.branches.map(b => b.id === branchId ? { ...b, ...patch } : b) } } })
+      },
+      deleteBranch: (companyId, branchId) => {
+        const s = get().companySettings[companyId]
+        if (!s) return
+        set({ companySettings: { ...get().companySettings, [companyId]: { ...s, branches: s.branches.filter(b => b.id !== branchId) } } })
+      },
+
+      getTaxBreakdown: (companyId) => {
+        const settings = get().companySettings[companyId]
+        const sub  = get().getSubtotal()
+        const disc = get().getDiscount()
+        const taxable = sub - disc
+        if (!settings) return [{ id: 'vat', nameAr: 'ضريبة القيمة المضافة', nameEn: 'VAT', rate: 15, amount: taxable * 0.15 }]
+        return settings.taxes
+          .filter(t => t.enabled)
+          .map(t => ({ id: t.id, nameAr: t.nameAr, nameEn: t.nameEn, rate: t.rate, amount: parseFloat((taxable * (t.rate / 100)).toFixed(2)) }))
+      },
     }),
     {
       name: 'nexaerp-store',
